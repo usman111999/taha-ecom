@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -70,6 +70,9 @@ export default function AdminOrdersPage() {
     buyerPhone: "",
     buyerAddress: "",
   });
+  const [sellerSearchTerm, setSellerSearchTerm] = useState("");
+  const [sellerDropdownOpen, setSellerDropdownOpen] = useState(false);
+  const sellerDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (status === "loading") return;
@@ -81,6 +84,26 @@ export default function AdminOrdersPage() {
 
     fetchData();
   }, [session, status, router]);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        sellerDropdownRef.current &&
+        !sellerDropdownRef.current.contains(event.target as Node)
+      ) {
+        setSellerDropdownOpen(false);
+      }
+    }
+    if (sellerDropdownOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    } else {
+      document.removeEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [sellerDropdownOpen]);
 
   const fetchData = async () => {
     try {
@@ -423,19 +446,101 @@ export default function AdminOrdersPage() {
                 <label className="block text-sm font-medium text-foreground mb-3">
                   Select Seller
                 </label>
-                <select
-                  value={formData.sellerId}
-                  onChange={(e) => handleSellerChange(e.target.value)}
-                  required
-                  className="input w-full px-4 py-3 text-base"
-                >
-                  <option value="">Choose a seller</option>
-                  {sellers.map((seller) => (
-                    <option key={seller._id} value={seller._id}>
-                      {seller.storeName} ({seller.email})
-                    </option>
-                  ))}
-                </select>
+                <div className="relative" ref={sellerDropdownRef}>
+                  <button
+                    type="button"
+                    className="input w-full px-4 py-3 text-base flex justify-between items-center"
+                    onClick={() => setSellerDropdownOpen((open) => !open)}
+                    aria-haspopup="listbox"
+                    aria-expanded={sellerDropdownOpen}
+                  >
+                    {formData.sellerId
+                      ? sellers.find((s) => s._id === formData.sellerId)
+                          ?.storeName +
+                        " (" +
+                        sellers.find((s) => s._id === formData.sellerId)
+                          ?.email +
+                        ")"
+                      : "Choose a seller"}
+                    <svg
+                      className={`w-4 h-4 ml-2 transition-transform ${
+                        sellerDropdownOpen ? "rotate-180" : ""
+                      }`}
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M19 9l-7 7-7-7"
+                      />
+                    </svg>
+                  </button>
+                  {sellerDropdownOpen && (
+                    <div className="absolute z-10 mt-1 w-full bg-card border border-border rounded-lg shadow-lg max-h-60 overflow-auto animate-fade-in">
+                      <div className="sticky top-0 bg-card p-2 border-b border-border flex items-center">
+                        <Search className="w-4 h-4 text-muted-foreground mr-2" />
+                        <input
+                          type="text"
+                          placeholder="Search sellers by name or email..."
+                          value={sellerSearchTerm}
+                          onChange={(e) => setSellerSearchTerm(e.target.value)}
+                          className="input w-full pl-2 pr-2 py-1 text-sm"
+                          autoFocus
+                        />
+                      </div>
+                      <ul className="max-h-48 overflow-auto" role="listbox">
+                        {sellers
+                          .filter(
+                            (s) =>
+                              s.storeName
+                                .toLowerCase()
+                                .includes(sellerSearchTerm.toLowerCase()) ||
+                              s.email
+                                .toLowerCase()
+                                .includes(sellerSearchTerm.toLowerCase())
+                          )
+                          .map((seller) => (
+                            <li
+                              key={seller._id}
+                              role="option"
+                              aria-selected={formData.sellerId === seller._id}
+                              className={`px-4 py-2 cursor-pointer hover:bg-sidebar-hover ${
+                                formData.sellerId === seller._id
+                                  ? "bg-primary/10 text-primary font-semibold"
+                                  : ""
+                              }`}
+                              onClick={() => {
+                                handleSellerChange(seller._id);
+                                setSellerDropdownOpen(false);
+                              }}
+                            >
+                              {seller.storeName}{" "}
+                              <span className="text-xs text-muted-foreground">
+                                ({seller.email})
+                              </span>
+                            </li>
+                          ))}
+                        {sellers.filter(
+                          (s) =>
+                            s.storeName
+                              .toLowerCase()
+                              .includes(sellerSearchTerm.toLowerCase()) ||
+                            s.email
+                              .toLowerCase()
+                              .includes(sellerSearchTerm.toLowerCase())
+                        ).length === 0 && (
+                          <li className="px-4 py-2 text-muted-foreground text-sm">
+                            No sellers found
+                          </li>
+                        )}
+                      </ul>
+                    </div>
+                  )}
+                </div>
               </div>
               <div>
                 <label className="block text-sm font-medium text-foreground mb-3">

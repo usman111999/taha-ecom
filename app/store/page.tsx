@@ -2,57 +2,55 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { ShoppingBag, Search, Star, ShoppingCart, Heart } from "lucide-react";
-import toast from "react-hot-toast";
+import { ShoppingBag, Search, ShoppingCart, Heart } from "lucide-react";
 
 interface Product {
   _id: string;
   title: string;
   description: string;
   price: number;
-  image: string;
   category: string;
-  sellerId: {
-    storeName: string;
-  };
-  rating?: number;
-  reviewCount?: number;
+  image_url: string;
+  images: string[];
+  product_url: string;
+  availability: string;
+  brand: string;
 }
+
+const PRODUCTS_PER_PAGE = 20;
 
 export default function Store() {
   const [products, setProducts] = useState<Product[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
-  const [categories, setCategories] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState("newest");
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const fetchProducts = async () => {
+      setLoading(true);
+      try {
+        const res = await fetch("/api/products");
+        if (res.ok) {
+          const data = await res.json();
+          setProducts(data);
+        } else {
+          setProducts([]);
+        }
+      } catch {
+        setProducts([]);
+      } finally {
+        setLoading(false);
+      }
+    };
     fetchProducts();
   }, []);
 
-  const fetchProducts = async () => {
-    try {
-      const response = await fetch("/api/products");
+  // Extract unique categories
+  const categories = [...new Set(products.map((p) => p.category))];
 
-      if (response.ok) {
-        const data = await response.json();
-        setProducts(data);
-
-        // Extract unique categories
-        const uniqueCategories = [
-          ...new Set(data.map((p: Product) => p.category)),
-        ] as string[];
-        setCategories(uniqueCategories);
-      }
-    } catch (error) {
-      console.error("Error fetching products:", error);
-      toast.error("Failed to load products");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
+  // Filtering and sorting
   const filteredAndSortedProducts = products
     .filter((product) => {
       const matchesSearch =
@@ -68,28 +66,42 @@ export default function Store() {
           return a.price - b.price;
         case "price-high":
           return b.price - a.price;
-        case "rating":
-          return (b.rating || 0) - (a.rating || 0);
-        case "newest":
         default:
-          return new Date(b._id).getTime() - new Date(a._id).getTime();
+          return 0;
       }
     });
 
-  const addToCart = () => {
-    // TODO: Implement cart functionality
-    toast.success("Added to cart!");
-  };
+  // Pagination
+  const totalPages = Math.ceil(
+    filteredAndSortedProducts.length / PRODUCTS_PER_PAGE
+  );
+  const paginatedProducts = filteredAndSortedProducts.slice(
+    (currentPage - 1) * PRODUCTS_PER_PAGE,
+    currentPage * PRODUCTS_PER_PAGE
+  );
 
-  const addToWishlist = () => {
-    // TODO: Implement wishlist functionality
-    toast.success("Added to wishlist!");
-  };
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold mb-2">Loading products...</h2>
+        </div>
+      </div>
+    );
+  }
 
-  if (isLoading) {
+  if (products.length === 0) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-green-600"></div>
+        <div className="text-center">
+          <ShoppingBag className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-gray-900 mb-2">
+            No products available
+          </h3>
+          <p className="text-gray-600">
+            The store is currently empty. Please check back later.
+          </p>
+        </div>
       </div>
     );
   }
@@ -172,7 +184,6 @@ export default function Store() {
                 <option value="newest">Newest</option>
                 <option value="price-low">Price: Low to High</option>
                 <option value="price-high">Price: High to Low</option>
-                <option value="rating">Highest Rated</option>
               </select>
             </div>
           </div>
@@ -181,8 +192,8 @@ export default function Store() {
         {/* Results Count */}
         <div className="mb-6">
           <p className="text-gray-600">
-            Showing {filteredAndSortedProducts.length} of {products.length}{" "}
-            products
+            Showing {paginatedProducts.length} of{" "}
+            {filteredAndSortedProducts.length} products
           </p>
         </div>
 
@@ -193,31 +204,18 @@ export default function Store() {
           transition={{ duration: 0.6 }}
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
         >
-          {filteredAndSortedProducts.map((product) => (
+          {paginatedProducts.map((product) => (
             <div
               key={product._id}
               className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow"
             >
               <div className="relative">
                 <img
-                  src={product.image}
+                  src={product.image_url}
                   alt={product.title}
                   className="w-full h-48 object-cover"
                 />
-                <button
-                  onClick={addToWishlist}
-                  className="absolute top-2 right-2 p-2 bg-white rounded-full shadow-sm hover:bg-gray-50 transition-colors"
-                >
-                  <Heart className="w-4 h-4 text-gray-600" />
-                </button>
-                {product.rating && (
-                  <div className="absolute bottom-2 left-2 bg-white px-2 py-1 rounded-full shadow-sm flex items-center">
-                    <Star className="w-3 h-3 text-yellow-400 fill-current" />
-                    <span className="text-xs font-medium ml-1">
-                      {product.rating.toFixed(1)}
-                    </span>
-                  </div>
-                )}
+                {/* Wishlist, rating, etc. can be added here */}
               </div>
               <div className="p-4">
                 <h3 className="font-semibold text-gray-900 mb-2 line-clamp-2">
@@ -234,39 +232,36 @@ export default function Store() {
                     {product.category}
                   </span>
                 </div>
-                <div className="flex items-center justify-between mb-4">
-                  <span className="text-sm text-gray-500">
-                    by {product.sellerId?.storeName || "Admin"}
-                  </span>
-                  {product.reviewCount && (
-                    <span className="text-xs text-gray-500">
-                      ({product.reviewCount} reviews)
-                    </span>
-                  )}
-                </div>
-                <button
-                  onClick={addToCart}
-                  className="w-full bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center gap-2"
+                <a
+                  href={`/store/product/${product._id}`}
+                  className="w-full bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center gap-2 mt-2 block text-center"
                 >
-                  <ShoppingCart className="w-4 h-4" />
-                  Add to Cart
-                </button>
+                  View Details
+                </a>
               </div>
             </div>
           ))}
         </motion.div>
-
-        {filteredAndSortedProducts.length === 0 && (
-          <div className="text-center py-12">
-            <ShoppingBag className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">
-              No products found
-            </h3>
-            <p className="text-gray-600">
-              Try adjusting your search or filter criteria
-            </p>
-          </div>
-        )}
+        {/* Pagination Controls */}
+        <div className="flex justify-center mt-8">
+          <button
+            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+            disabled={currentPage === 1}
+            className="px-4 py-2 mx-1 bg-gray-200 rounded disabled:opacity-50"
+          >
+            Previous
+          </button>
+          <span className="px-4 py-2 mx-1">
+            Page {currentPage} of {totalPages}
+          </span>
+          <button
+            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+            disabled={currentPage === totalPages}
+            className="px-4 py-2 mx-1 bg-gray-200 rounded disabled:opacity-50"
+          >
+            Next
+          </button>
+        </div>
       </div>
     </div>
   );

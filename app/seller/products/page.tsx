@@ -2,18 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
-import {
-  Package,
-  Search,
-  Plus,
-  Minus,
-  CheckCircle,
-  ArrowLeft,
-} from "lucide-react";
-import toast from "react-hot-toast";
+import { Search, Package } from "lucide-react";
 import DashboardLayout from "@/components/DashboardLayout";
+import Link from "next/link";
 
 interface Product {
   _id: string;
@@ -25,107 +16,53 @@ interface Product {
   isActive: boolean;
 }
 
-interface SellerProduct {
-  _id: string;
-  productId: Product;
-  sellerId: string;
-  isActive: boolean;
-}
+const PRODUCTS_PER_PAGE = 20;
 
 export default function SellerProductsPage() {
-  const { data: session, status } = useSession();
-  const router = useRouter();
-  const [products, setProducts] = useState<Product[]>([]);
-  const [sellerProducts, setSellerProducts] = useState<SellerProduct[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [inStoreMap, setInStoreMap] = useState<{
+    [productId: string]: boolean;
+  }>({});
+  const [products, setProducts] = useState<Product[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (status === "loading") return;
-
-    if (!session || (session.user as any)?.role !== "seller") {
-      router.push("/auth/signin?role=seller");
-      return;
-    }
-
-    if ((session.user as any)?.verificationStatus === "pending") {
-      router.push("/seller/pending");
-      return;
-    }
-
-    if ((session.user as any)?.verificationStatus === "rejected") {
-      router.push("/seller/rejected");
-      return;
-    }
-
-    fetchData();
-  }, [session, status, router]);
-
-  const fetchData = async () => {
-    try {
-      const [productsResponse, sellerProductsResponse] = await Promise.all([
-        fetch("/api/products"),
-        fetch("/api/seller/products"),
-      ]);
-
-      if (productsResponse.ok) {
-        const productsData = await productsResponse.json();
-        setProducts(productsData);
+    let isMounted = true;
+    const fetchProducts = async () => {
+      setLoading(true);
+      try {
+        const res = await fetch(
+          `/api/products?page=${currentPage}&limit=${PRODUCTS_PER_PAGE}`
+        );
+        if (res.ok) {
+          const data = await res.json();
+          if (isMounted) {
+            setProducts(data.products);
+            setTotal(data.total);
+          }
+        } else {
+          if (isMounted) {
+            setProducts([]);
+            setTotal(0);
+          }
+        }
+      } catch {
+        if (isMounted) {
+          setProducts([]);
+          setTotal(0);
+        }
+      } finally {
+        if (isMounted) setLoading(false);
       }
-
-      if (sellerProductsResponse.ok) {
-        const sellerProductsData = await sellerProductsResponse.json();
-        setSellerProducts(sellerProductsData);
-      }
-    } catch {
-      console.error("Error fetching data");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const addProductToStore = async (productId: string) => {
-    try {
-      const response = await fetch("/api/seller/products", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ productId }),
-      });
-
-      if (response.ok) {
-        toast.success("Product added to store successfully!");
-        fetchData();
-      } else {
-        toast.error("Failed to add product to store");
-      }
-    } catch {
-      toast.error("An error occurred");
-    }
-  };
-
-  const removeProductFromStore = async (productId: string) => {
-    try {
-      const response = await fetch(`/api/seller/products/${productId}`, {
-        method: "DELETE",
-      });
-
-      if (response.ok) {
-        toast.success("Product removed from store successfully!");
-        fetchData();
-      } else {
-        toast.error("Failed to remove product from store");
-      }
-    } catch {
-      toast.error("An error occurred");
-    }
-  };
-
-  const isProductInStore = (productId: string) => {
-    return sellerProducts.some((sp) => sp.productId._id === productId);
-  };
+    };
+    fetchProducts();
+    return () => {
+      isMounted = false;
+    };
+  }, [currentPage]);
 
   const categories = Array.from(
     new Set(products.map((product) => product.category))
@@ -140,15 +77,47 @@ export default function SellerProductsPage() {
     return matchesSearch && matchesCategory;
   });
 
-  if (status === "loading" || isLoading) {
-    return (
-      <DashboardLayout requiredRole="seller" title="Product Catalog">
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-        </div>
-      </DashboardLayout>
-    );
-  }
+  const totalPages = Math.ceil(total / PRODUCTS_PER_PAGE);
+  const paginatedProducts = filteredProducts;
+
+  useEffect(() => {
+    // Fetch all seller products once and build a map
+    const fetchSellerProducts = async () => {
+      try {
+        const res = await fetch("/api/seller/products");
+        if (res.ok) {
+          const sellerProducts: { productId: { _id: string } }[] =
+            await res.json();
+          const map: { [productId: string]: boolean } = {};
+          sellerProducts.forEach((sp) => {
+            map[sp.productId._id] = true;
+          });
+          setInStoreMap(map);
+        }
+      } catch {
+        setInStoreMap({});
+      }
+    };
+    fetchSellerProducts();
+  }, []);
+
+  const handleAddToStore = async (productId: string) => {
+    try {
+      const res = await fetch("/api/seller/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId }),
+      });
+      if (res.ok) {
+        setInStoreMap((prev) => ({ ...prev, [productId]: true })); // update immediately
+      } else {
+        const data = await res.json();
+        alert(data.message || "Failed to add product");
+      }
+    } catch {
+      alert("Error adding product to store");
+    }
+  };
 
   return (
     <DashboardLayout requiredRole="seller" title="Product Catalog">
@@ -162,7 +131,10 @@ export default function SellerProductsPage() {
                 type="text"
                 placeholder="Search products..."
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setCurrentPage(1);
+                }}
                 className="input w-full pl-10 pr-4 py-2"
               />
             </div>
@@ -170,7 +142,10 @@ export default function SellerProductsPage() {
           <div className="sm:w-48">
             <select
               value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
+              onChange={(e) => {
+                setSelectedCategory(e.target.value);
+                setCurrentPage(1);
+              }}
               className="input w-full px-4 py-2"
             >
               <option value="all">All Categories</option>
@@ -189,83 +164,131 @@ export default function SellerProductsPage() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 min-h-[300px] relative"
       >
-        {filteredProducts.map((product) => {
-          const isInStore = isProductInStore(product._id);
-
-          return (
-            <motion.div
-              key={product._id}
-              className="card overflow-hidden hover:shadow-lg transition-all duration-300"
-              whileHover={{ y: -5 }}
-            >
-              <div className="relative">
-                <img
-                  src={product.image}
-                  alt={product.title}
-                  className="w-full h-48 object-cover"
-                />
-                {isInStore && (
-                  <div className="absolute top-2 right-2 bg-success text-white p-1 rounded-full">
-                    <CheckCircle className="w-4 h-4" />
-                  </div>
-                )}
-              </div>
-              <div className="p-4">
-                <h3 className="font-semibold text-foreground mb-2 line-clamp-2">
-                  {product.title}
-                </h3>
-                <p className="text-sm text-muted-foreground mb-3 line-clamp-3">
-                  {product.description}
-                </p>
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-lg font-bold text-success">
-                    ${product.price}
-                  </span>
-                  <span className="text-xs text-muted-foreground bg-sidebar-hover px-2 py-1 rounded">
-                    {product.category}
-                  </span>
+        {loading ? (
+          <div className="absolute inset-0 flex items-center justify-center z-10">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+          </div>
+        ) : paginatedProducts.length > 0 ? (
+          paginatedProducts.map((product) => {
+            return (
+              <motion.div
+                key={product._id}
+                className="card overflow-hidden hover:shadow-lg transition-all duration-300"
+                whileHover={{ y: -5 }}
+              >
+                <div className="relative">
+                  <img
+                    src={product.image}
+                    alt={product.title}
+                    className="w-full h-48 object-cover"
+                  />
                 </div>
-                <button
-                  onClick={() =>
-                    isInStore
-                      ? removeProductFromStore(product._id)
-                      : addProductToStore(product._id)
-                  }
-                  className={`w-full flex items-center justify-center gap-2 py-2 px-4 rounded-lg font-medium transition-colors ${
-                    isInStore
-                      ? "bg-destructive/20 text-destructive hover:bg-destructive/30"
-                      : "btn-primary"
-                  }`}
-                >
-                  {isInStore ? (
-                    <>
-                      <Minus className="w-4 h-4" />
-                      Remove from Store
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="w-4 h-4" />
-                      Add to Store
-                    </>
-                  )}
-                </button>
-              </div>
-            </motion.div>
-          );
-        })}
+                <div className="p-4 flex flex-col gap-2">
+                  <h3 className="font-semibold text-foreground mb-2 line-clamp-2">
+                    {product.title}
+                  </h3>
+                  <p className="text-sm text-muted-foreground mb-3 line-clamp-3">
+                    {product.description}
+                  </p>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-lg font-bold text-success">
+                      ${product.price}
+                    </span>
+                    <span className="text-xs text-muted-foreground bg-sidebar-hover px-2 py-1 rounded">
+                      {product.category}
+                    </span>
+                  </div>
+                  <div className="flex gap-2 mt-2">
+                    <Link
+                      href={`/seller/products/${product._id}`}
+                      className="flex-1"
+                    >
+                      <button
+                        className="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors"
+                        type="button"
+                      >
+                        Details
+                      </button>
+                    </Link>
+                    <button
+                      className="flex-1 bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50"
+                      onClick={() => handleAddToStore(product._id)}
+                      disabled={!!inStoreMap[product._id]}
+                    >
+                      {!!inStoreMap[product._id]
+                        ? "Added to Store"
+                        : "Add to Store"}
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })
+        ) : !loading && paginatedProducts.length === 0 ? (
+          <div className="col-span-full text-center py-12">
+            <Package className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-foreground mb-2">
+              No products found
+            </h3>
+            <p className="text-muted-foreground">
+              Try adjusting your search or filter criteria
+            </p>
+          </div>
+        ) : null}
       </motion.div>
 
-      {filteredProducts.length === 0 && (
-        <div className="text-center py-12">
-          <Package className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-foreground mb-2">
-            No products found
-          </h3>
-          <p className="text-muted-foreground">
-            Try adjusting your search or filter criteria
-          </p>
+      {/* Pagination Controls */}
+      {totalPages > 1 && (
+        <div className="flex justify-center mt-8 items-center">
+          <div className="flex gap-2 px-6 py-3 bg-black/90 rounded-2xl shadow-lg border border-white/10">
+            <button
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+              className="px-4 py-2 rounded-lg border border-white/20 text-white font-medium transition-colors bg-black/60 hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              Previous
+            </button>
+            {/* Page numbers */}
+            <>
+              {(() => {
+                const pageNumbers = [];
+                let start = Math.max(1, currentPage - 2);
+                const end = Math.min(totalPages, start + 5);
+                if (end - start < 5) {
+                  start = Math.max(1, end - 5);
+                }
+                for (let i = start; i <= end; i++) {
+                  pageNumbers.push(i);
+                }
+                return pageNumbers.map((page) => (
+                  <button
+                    key={page}
+                    onClick={() => setCurrentPage(page)}
+                    className={`px-3 py-2 rounded-lg border font-semibold transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-white/80 focus:ring-offset-2 focus:ring-offset-black/80 shadow-sm ${
+                      page === currentPage
+                        ? "bg-white text-black border-white/80 shadow-lg"
+                        : "bg-transparent text-white border-white/30 hover:bg-white/10 hover:border-white/60"
+                    }`}
+                    disabled={page === currentPage}
+                  >
+                    {page}
+                  </button>
+                ));
+              })()}
+            </>
+            <button
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+              className="px-4 py-2 rounded-lg border border-white/20 text-white font-medium transition-colors bg-black/60 hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              Next
+            </button>
+            <span className="px-4 py-2 text-white/70 select-none">
+              Page {currentPage} of {totalPages}
+            </span>
+          </div>
         </div>
       )}
     </DashboardLayout>
