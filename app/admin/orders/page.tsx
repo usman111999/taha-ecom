@@ -1,0 +1,725 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import {
+  ShoppingCart,
+  Plus,
+  Eye,
+  Clock,
+  CheckCircle,
+  Truck,
+  Package,
+  Search,
+  DollarSign,
+  Calendar,
+} from "lucide-react";
+import toast from "react-hot-toast";
+import DashboardLayout from "@/components/DashboardLayout";
+
+interface Order {
+  _id: string;
+  sellerId: {
+    storeName: string;
+    email: string;
+  };
+  productId: {
+    title: string;
+    image: string;
+  };
+  quantity: number;
+  totalAmount: number;
+  commission: number;
+  buyerName: string;
+  buyerEmail: string;
+  buyerPhone: string;
+  buyerAddress: string;
+  status: "pending" | "confirmed" | "on_the_way" | "delivered";
+  paymentStatus: "pending" | "paid" | "failed";
+  createdAt: string;
+}
+
+export default function AdminOrdersPage() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [sellers, setSellers] = useState<
+    Array<{
+      _id: string;
+      storeName: string;
+      email: string;
+      verificationStatus?: string;
+    }>
+  >([]);
+
+  const [sellerProducts, setSellerProducts] = useState<
+    Array<{ _id: string; title: string; price: number }>
+  >([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [formData, setFormData] = useState({
+    sellerId: "",
+    productId: "",
+    quantity: "1",
+    buyerName: "",
+    buyerEmail: "",
+    buyerPhone: "",
+    buyerAddress: "",
+  });
+
+  useEffect(() => {
+    if (status === "loading") return;
+
+    if (!session || (session.user as { role?: string })?.role !== "admin") {
+      router.push("/auth/signin?role=admin");
+      return;
+    }
+
+    fetchData();
+  }, [session, status, router]);
+
+  const fetchData = async () => {
+    try {
+      const [ordersRes, sellersRes] = await Promise.all([
+        fetch("/api/admin/orders"),
+        fetch("/api/admin/sellers"),
+      ]);
+
+      if (ordersRes.ok) {
+        const ordersData = await ordersRes.json();
+        setOrders(ordersData);
+      }
+
+      if (sellersRes.ok) {
+        const sellersData = await sellersRes.json();
+        setSellers(
+          sellersData.filter(
+            (s: { verificationStatus?: string }) =>
+              s.verificationStatus === "verified"
+          )
+        );
+      }
+    } catch {
+      console.error("Error fetching data");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchSellerProducts = async (sellerId: string) => {
+    if (!sellerId) {
+      setSellerProducts([]);
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/admin/sellers/${sellerId}/products`);
+      if (response.ok) {
+        const data = await response.json();
+        setSellerProducts(data);
+      } else {
+        setSellerProducts([]);
+      }
+    } catch (error) {
+      console.error("Error fetching seller products:", error);
+      setSellerProducts([]);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    try {
+      const response = await fetch("/api/admin/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ...formData,
+          quantity: parseInt(formData.quantity),
+        }),
+      });
+
+      if (response.ok) {
+        toast.success("Order created successfully");
+        fetchData();
+        resetForm();
+      } else {
+        toast.error("Failed to create order");
+      }
+    } catch {
+      toast.error("An error occurred");
+    }
+  };
+
+  const handleStatusUpdate = async (orderId: string, newStatus: string) => {
+    try {
+      const response = await fetch(`/api/admin/orders/${orderId}/status`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ status: newStatus }),
+      });
+
+      if (response.ok) {
+        toast.success("Order status updated");
+        fetchData();
+      } else {
+        toast.error("Failed to update order status");
+      }
+    } catch {
+      toast.error("An error occurred");
+    }
+  };
+
+  const resetForm = () => {
+    setFormData({
+      sellerId: "",
+      productId: "",
+      quantity: "1",
+      buyerName: "",
+      buyerEmail: "",
+      buyerPhone: "",
+      buyerAddress: "",
+    });
+    setSellerProducts([]);
+    setShowAddForm(false);
+  };
+
+  const handleSellerChange = (sellerId: string) => {
+    setFormData({ ...formData, sellerId, productId: "" });
+    fetchSellerProducts(sellerId);
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "pending":
+        return "text-warning bg-warning/20";
+      case "confirmed":
+        return "text-primary bg-primary/20";
+      case "on_the_way":
+        return "text-info bg-info/20";
+      case "delivered":
+        return "text-success bg-success/20";
+      default:
+        return "text-muted-foreground bg-muted";
+    }
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case "pending":
+        return <Clock className="w-4 h-4" />;
+      case "confirmed":
+        return <CheckCircle className="w-4 h-4" />;
+      case "on_the_way":
+        return <Truck className="w-4 h-4" />;
+      case "delivered":
+        return <Package className="w-4 h-4" />;
+      default:
+        return <Clock className="w-4 h-4" />;
+    }
+  };
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+    }).format(amount);
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  };
+
+  const getOrderStats = () => {
+    const total = orders.length;
+    const pending = orders.filter((order) => order.status === "pending").length;
+    const confirmed = orders.filter(
+      (order) => order.status === "confirmed"
+    ).length;
+    const onTheWay = orders.filter(
+      (order) => order.status === "on_the_way"
+    ).length;
+    const delivered = orders.filter(
+      (order) => order.status === "delivered"
+    ).length;
+    const totalRevenue = orders.reduce(
+      (sum, order) => sum + order.totalAmount,
+      0
+    );
+
+    return { total, pending, confirmed, onTheWay, delivered, totalRevenue };
+  };
+
+  const filteredOrders = orders.filter((order) => {
+    const matchesSearch =
+      order.buyerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      order.buyerEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      order.sellerId.storeName.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesStatus =
+      statusFilter === "all" || order.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  const stats = getOrderStats();
+
+  if (status === "loading" || isLoading) {
+    return (
+      <DashboardLayout requiredRole="admin" title="Order Management">
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  return (
+    <DashboardLayout requiredRole="admin" title="Order Management">
+      {/* Order Stats */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6 }}
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8"
+      >
+        <div className="card p-6">
+          <div className="flex items-center">
+            <div className="w-12 h-12 gradient-primary rounded-lg flex items-center justify-center">
+              <ShoppingCart className="w-6 h-6 text-white" />
+            </div>
+            <div className="ml-4">
+              <p className="text-sm font-medium text-muted-foreground">
+                Total Orders
+              </p>
+              <p className="text-2xl font-bold text-foreground">
+                {stats.total}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="card p-6">
+          <div className="flex items-center">
+            <div className="w-12 h-12 gradient-warning rounded-lg flex items-center justify-center">
+              <Clock className="w-6 h-6 text-white" />
+            </div>
+            <div className="ml-4">
+              <p className="text-sm font-medium text-muted-foreground">
+                Pending
+              </p>
+              <p className="text-2xl font-bold text-foreground">
+                {stats.pending}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="card p-6">
+          <div className="flex items-center">
+            <div className="w-12 h-12 gradient-info rounded-lg flex items-center justify-center">
+              <Truck className="w-6 h-6 text-white" />
+            </div>
+            <div className="ml-4">
+              <p className="text-sm font-medium text-muted-foreground">
+                In Transit
+              </p>
+              <p className="text-2xl font-bold text-foreground">
+                {stats.confirmed + stats.onTheWay}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="card p-6">
+          <div className="flex items-center">
+            <div className="w-12 h-12 gradient-success rounded-lg flex items-center justify-center">
+              <DollarSign className="w-6 h-6 text-white" />
+            </div>
+            <div className="ml-4">
+              <p className="text-sm font-medium text-muted-foreground">
+                Total Revenue
+              </p>
+              <p className="text-2xl font-bold text-foreground">
+                {formatCurrency(stats.totalRevenue)}
+              </p>
+            </div>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Action Button */}
+      <div className="mb-6">
+        <motion.button
+          onClick={() => setShowAddForm(true)}
+          className="btn-primary flex items-center px-4 py-2"
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
+        >
+          <Plus className="w-5 h-5 mr-2" />
+          Place New Order
+        </motion.button>
+      </div>
+
+      {/* Filters */}
+      <div className="mb-6">
+        <div className="flex flex-col sm:flex-row gap-4">
+          <div className="flex-1">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5" />
+              <input
+                type="text"
+                placeholder="Search orders by buyer name, email, or seller..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="input w-full pl-10 pr-4 py-2"
+              />
+            </div>
+          </div>
+          <div className="sm:w-48">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="input w-full px-4 py-2"
+            >
+              <option value="all">All Status</option>
+              <option value="pending">Pending</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="on_the_way">On The Way</option>
+              <option value="delivered">Delivered</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Add Order Form */}
+      {showAddForm && (
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="card mb-8"
+        >
+          <div className="p-8 border-b border-border">
+            <h2 className="text-xl font-semibold text-foreground">
+              Place New Order
+            </h2>
+            <p className="text-sm text-muted-foreground mt-1">
+              Create a new order by selecting a seller and their products
+            </p>
+          </div>
+          <form onSubmit={handleSubmit} className="p-8 space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-3">
+                  Select Seller
+                </label>
+                <select
+                  value={formData.sellerId}
+                  onChange={(e) => handleSellerChange(e.target.value)}
+                  required
+                  className="input w-full px-4 py-3 text-base"
+                >
+                  <option value="">Choose a seller</option>
+                  {sellers.map((seller) => (
+                    <option key={seller._id} value={seller._id}>
+                      {seller.storeName} ({seller.email})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-3">
+                  Select Product
+                </label>
+                <select
+                  value={formData.productId}
+                  onChange={(e) =>
+                    setFormData({ ...formData, productId: e.target.value })
+                  }
+                  required
+                  className="input w-full px-4 py-3 text-base"
+                  disabled={!formData.sellerId}
+                >
+                  <option value="">
+                    {formData.sellerId
+                      ? "Choose a product"
+                      : "Please select a seller first"}
+                  </option>
+                  {sellerProducts.map((product) => (
+                    <option key={product._id} value={product._id}>
+                      {product.title} - ${product.price}
+                    </option>
+                  ))}
+                </select>
+                {formData.sellerId && sellerProducts.length === 0 && (
+                  <p className="text-sm text-muted-foreground mt-2">
+                    This seller hasn&apos;t added any products to their store
+                    yet.
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-3">
+                  Quantity
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  value={formData.quantity}
+                  onChange={(e) =>
+                    setFormData({ ...formData, quantity: e.target.value })
+                  }
+                  required
+                  className="input w-full px-4 py-3 text-base"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-3">
+                  Buyer Name
+                </label>
+                <input
+                  type="text"
+                  value={formData.buyerName}
+                  onChange={(e) =>
+                    setFormData({ ...formData, buyerName: e.target.value })
+                  }
+                  required
+                  className="input w-full px-4 py-3 text-base"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-3">
+                  Buyer Email
+                </label>
+                <input
+                  type="email"
+                  value={formData.buyerEmail}
+                  onChange={(e) =>
+                    setFormData({ ...formData, buyerEmail: e.target.value })
+                  }
+                  required
+                  className="input w-full px-4 py-3 text-base"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-3">
+                  Buyer Phone
+                </label>
+                <input
+                  type="tel"
+                  value={formData.buyerPhone}
+                  onChange={(e) =>
+                    setFormData({ ...formData, buyerPhone: e.target.value })
+                  }
+                  required
+                  className="input w-full px-4 py-3 text-base"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-3">
+                Buyer Address
+              </label>
+              <textarea
+                value={formData.buyerAddress}
+                onChange={(e) =>
+                  setFormData({ ...formData, buyerAddress: e.target.value })
+                }
+                required
+                rows={4}
+                className="input w-full px-4 py-3 text-base resize-none"
+              />
+            </div>
+            <div className="flex gap-4 pt-4">
+              <button
+                type="submit"
+                className="btn-primary px-8 py-3 text-base font-medium"
+              >
+                Place Order
+              </button>
+              <button
+                type="button"
+                onClick={resetForm}
+                className="btn-secondary px-8 py-3 text-base font-medium"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </motion.div>
+      )}
+
+      {/* Orders Table */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, delay: 0.2 }}
+      >
+        <div className="card overflow-hidden">
+          <div className="p-6 border-b border-border">
+            <h2 className="text-lg font-semibold text-foreground">
+              All Orders
+            </h2>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-sidebar-hover">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    Order Details
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    Buyer
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    Seller
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    Amount
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    Status
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    Date
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {filteredOrders.map((order) => (
+                  <tr
+                    key={order._id}
+                    className="hover:bg-sidebar-hover transition-colors"
+                  >
+                    <td className="px-6 py-4">
+                      <div className="flex items-center">
+                        <img
+                          src={order.productId.image}
+                          alt={order.productId.title}
+                          className="w-10 h-10 rounded-lg object-cover mr-3"
+                        />
+                        <div>
+                          <div className="text-sm font-medium text-foreground">
+                            {order.productId.title}
+                          </div>
+                          <div className="text-sm text-muted-foreground">
+                            Qty: {order.quantity}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div>
+                        <div className="text-sm font-medium text-foreground">
+                          {order.buyerName}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          {order.buyerEmail}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div>
+                        <div className="text-sm font-medium text-foreground">
+                          {order.sellerId.storeName}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          {order.sellerId.email}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="text-sm font-medium text-foreground">
+                        {formatCurrency(order.totalAmount)}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        Commission: {formatCurrency(order.commission)}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(
+                          order.status
+                        )}`}
+                      >
+                        {getStatusIcon(order.status)}
+                        <span className="ml-1 capitalize">
+                          {order.status.replace("_", " ")}
+                        </span>
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="text-sm text-foreground">
+                        {formatDate(order.createdAt)}
+                      </div>
+                      <div className="text-sm text-muted-foreground">
+                        <Calendar className="w-3 h-3 inline mr-1" />
+                        {new Date(order.createdAt).toLocaleTimeString()}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={() =>
+                            router.push(`/admin/orders/${order._id}`)
+                          }
+                          className="flex items-center gap-2 px-3 py-1.5 bg-primary/20 text-primary rounded-lg hover:bg-primary/30 transition-colors"
+                        >
+                          <Eye className="w-4 h-4" />
+                          View
+                        </button>
+                        <select
+                          value={order.status}
+                          onChange={(e) =>
+                            handleStatusUpdate(order._id, e.target.value)
+                          }
+                          className="px-2 py-1 text-xs border border-border rounded bg-background"
+                        >
+                          <option value="pending">Pending</option>
+                          <option value="confirmed">Confirmed</option>
+                          <option value="on_the_way">On The Way</option>
+                          <option value="delivered">Delivered</option>
+                        </select>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {filteredOrders.length === 0 && (
+            <div className="text-center py-12">
+              <ShoppingCart className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-foreground mb-2">
+                No orders found
+              </h3>
+              <p className="text-muted-foreground">
+                {searchTerm || statusFilter !== "all"
+                  ? "Try adjusting your search or filter criteria"
+                  : "Orders will appear here once they are created"}
+              </p>
+            </div>
+          )}
+        </div>
+      </motion.div>
+    </DashboardLayout>
+  );
+}

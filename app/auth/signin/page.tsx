@@ -1,0 +1,218 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { signIn, getSession } from "next-auth/react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Eye, EyeOff, Loader2, Shield, ShoppingBag } from "lucide-react";
+import toast from "react-hot-toast";
+
+interface ExtendedUser {
+  id: string;
+  email: string;
+  role: string;
+  storeName?: string;
+  verificationStatus?: string;
+}
+
+export default function SignInPage() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [selectedRole, setSelectedRole] = useState<"admin" | "seller">(
+    "seller"
+  );
+
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const roleParam = searchParams.get("role") as "admin" | "seller";
+
+  // Set role from URL parameter
+  useEffect(() => {
+    if (roleParam && ["admin", "seller"].includes(roleParam)) {
+      setSelectedRole(roleParam);
+    }
+  }, [roleParam]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+
+    try {
+      const result = await signIn("credentials", {
+        email,
+        password,
+        role: selectedRole,
+        redirect: false,
+      });
+
+      if (result?.error) {
+        toast.error(result.error);
+      } else {
+        toast.success("Signed in successfully!");
+        const session = await getSession();
+        if ((session?.user as ExtendedUser)?.role === "admin") {
+          router.push("/admin/dashboard");
+        } else {
+          router.push("/seller/dashboard");
+        }
+      }
+    } catch {
+      toast.error("An error occurred during sign in");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-secondary/10"></div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6 }}
+        className="relative w-full max-w-md"
+      >
+        <div className="card p-8 shadow-2xl">
+          <div className="text-center mb-8">
+            <motion.div
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ delay: 0.2, type: "spring" }}
+              className="w-16 h-16 gradient-primary rounded-full flex items-center justify-center mx-auto mb-4"
+            >
+              {selectedRole === "admin" ? (
+                <Shield className="w-8 h-8 text-white" />
+              ) : (
+                <ShoppingBag className="w-8 h-8 text-white" />
+              )}
+            </motion.div>
+            <h1 className="text-3xl font-bold text-foreground mb-2">
+              Welcome Back
+            </h1>
+            <p className="text-muted-foreground">Sign in to your account</p>
+          </div>
+
+          {/* Role Selection */}
+          <div className="mb-6">
+            <label className="block text-sm font-medium text-foreground mb-3">
+              Select Role
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <motion.button
+                type="button"
+                onClick={() => setSelectedRole("admin")}
+                className={`p-4 rounded-lg border-2 transition-all duration-200 ${
+                  selectedRole === "admin"
+                    ? "border-primary bg-primary bg-opacity-20 text-primary"
+                    : "border-border hover:border-primary/50 bg-sidebar-hover"
+                }`}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+              >
+                <Shield className="w-5 h-5 mx-auto mb-2" />
+                <span className="text-sm font-medium">Admin</span>
+              </motion.button>
+              <motion.button
+                type="button"
+                onClick={() => setSelectedRole("seller")}
+                className={`p-4 rounded-lg border-2 transition-all duration-200 ${
+                  selectedRole === "seller"
+                    ? "border-primary bg-primary bg-opacity-20 text-primary"
+                    : "border-border hover:border-primary/50 bg-sidebar-hover"
+                }`}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+              >
+                <ShoppingBag className="w-5 h-5 mx-auto mb-2" />
+                <span className="text-sm font-medium">Seller</span>
+              </motion.button>
+            </div>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div>
+              <label
+                htmlFor="email"
+                className="block text-sm font-medium text-foreground mb-2"
+              >
+                Email Address
+              </label>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                className="input w-full px-4 py-3 focus:ring-2 focus:ring-primary focus:border-transparent"
+                placeholder="Enter your email"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="password"
+                className="block text-sm font-medium text-foreground mb-2"
+              >
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="input w-full px-4 py-3 pr-12 focus:ring-2 focus:ring-primary focus:border-transparent"
+                  placeholder="Enter your password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-5 h-5" />
+                  ) : (
+                    <Eye className="w-5 h-5" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <motion.button
+              type="submit"
+              disabled={isLoading}
+              className="w-full btn-primary py-3 px-4 font-medium focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+            >
+              {isLoading ? (
+                <div className="flex items-center justify-center">
+                  <Loader2 className="w-5 h-5 animate-spin mr-2" />
+                  Signing in...
+                </div>
+              ) : (
+                "Sign In"
+              )}
+            </motion.button>
+          </form>
+
+          <div className="mt-6 text-center">
+            <p className="text-sm text-muted-foreground">
+              Don&apos;t have an account?{" "}
+              <a
+                href="/auth/signup"
+                className="text-primary hover:text-primary/80 font-medium transition-colors"
+              >
+                Sign up here
+              </a>
+            </p>
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  );
+}

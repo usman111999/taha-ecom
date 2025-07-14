@@ -1,0 +1,84 @@
+import mongoose from "mongoose";
+
+export interface IWalletTransaction extends mongoose.Document {
+  sellerId: mongoose.Types.ObjectId;
+  type:
+    | "topup"
+    | "withdrawal"
+    | "commission"
+    | "order_payment"
+    | "funding_request"
+    | "order_processing"
+    | "order_delivered";
+  amount: number;
+  status: "pending" | "approved" | "rejected" | "completed";
+  description: string;
+  proofImage?: string;
+  transactionId?: string;
+  adminNotes?: string;
+  orderId?: mongoose.Types.ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const walletTransactionSchema = new mongoose.Schema<IWalletTransaction>(
+  {
+    sellerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+    type: {
+      type: String,
+      enum: [
+        "topup",
+        "withdrawal",
+        "commission",
+        "order_payment",
+        "funding_request",
+        "order_processing",
+        "order_delivered",
+      ],
+      required: true,
+    },
+    amount: {
+      type: Number,
+      required: true,
+    },
+    status: {
+      type: String,
+      enum: ["pending", "approved", "rejected", "completed"],
+      default: "pending",
+    },
+    description: {
+      type: String,
+      required: true,
+    },
+    proofImage: {
+      type: String,
+    },
+    transactionId: {
+      type: String,
+    },
+    adminNotes: {
+      type: String,
+    },
+    orderId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Order",
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+
+// Clear existing model to force refresh
+if (mongoose.models.WalletTransaction) {
+  delete mongoose.models.WalletTransaction;
+}
+
+export default mongoose.model<IWalletTransaction>(
+  "WalletTransaction",
+  walletTransactionSchema
+);
