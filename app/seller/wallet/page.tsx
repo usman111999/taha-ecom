@@ -103,6 +103,8 @@ export default function SellerWalletPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [pinError, setPinError] = useState("");
   const [amountError, setAmountError] = useState("");
+  const [fundingPin, setFundingPin] = useState("");
+  const [fundingPinError, setFundingPinError] = useState("");
 
   useEffect(() => {
     if (status === "loading") return;
@@ -167,18 +169,24 @@ export default function SellerWalletPage() {
 
   const handleFundingRequest = async (e: React.FormEvent) => {
     e.preventDefault();
-
+    setFundingPinError("");
     if (!fundingAmount) {
       toast.error("Please enter an amount");
       return;
     }
-
     const amount = parseFloat(fundingAmount);
     if (amount <= 0) {
       toast.error("Amount must be greater than 0");
       return;
     }
-
+    if (!fundingPin) {
+      setFundingPinError("Please enter your transaction PIN");
+      return;
+    }
+    if (fundingPin.length !== 4) {
+      setFundingPinError("PIN must be 4 digits");
+      return;
+    }
     setIsSubmitting(true);
     try {
       const response = await fetch("/api/seller/wallet/funding-request", {
@@ -188,13 +196,14 @@ export default function SellerWalletPage() {
         },
         body: JSON.stringify({
           amount: amount,
+          transactionPin: fundingPin,
         }),
       });
-
       if (response.ok) {
         toast.success("Funding request submitted successfully");
         setShowFundingForm(false);
         setFundingAmount("");
+        setFundingPin("");
         fetchWalletData(); // Refresh data
       } else {
         const error = await response.json();
@@ -785,8 +794,30 @@ export default function SellerWalletPage() {
                     required
                   />
                 </div>
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-2">
+                    Transaction PIN
+                  </label>
+                  <input
+                    type="password"
+                    maxLength={4}
+                    value={fundingPin}
+                    onChange={(e) =>
+                      setFundingPin(
+                        e.target.value.replace(/\D/g, "").slice(0, 4)
+                      )
+                    }
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl bg-white text-black focus:ring-2 focus:ring-warning/20 focus:border-warning transition-all placeholder:text-gray-500"
+                    placeholder="Enter 4-digit PIN"
+                    required
+                  />
+                  {fundingPinError && (
+                    <p className="text-sm text-red-600 mt-1">
+                      {fundingPinError}
+                    </p>
+                  )}
+                </div>
               </div>
-
               <div className="flex gap-3 mt-6">
                 <button
                   type="button"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { motion } from "framer-motion";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -16,6 +16,7 @@ import {
   User,
   DollarSign,
   Play,
+  RefreshCw,
 } from "lucide-react";
 import DashboardLayout from "@/components/DashboardLayout";
 import toast from "react-hot-toast";
@@ -51,10 +52,63 @@ export default function SellerOrdersPage() {
   const [processingOrder, setProcessingOrder] = useState<string | null>(null);
   const [showInsufficientFundsModal, setShowInsufficientFundsModal] =
     useState(false);
-  const [insufficientFundsData, setInsufficientFundsData] = useState<{
+  const [insufficientFundsData] = useState<{
     requiredAmount: number;
     availableBalance: number;
   } | null>(null);
+  const [showPinModal, setShowPinModal] = useState(false);
+  const [pinOrderId, setPinOrderId] = useState<string | null>(null);
+  const [proceedPin, setProceedPin] = useState("");
+  const [proceedPinError, setProceedPinError] = useState("");
+
+  const fetchOrders = useCallback(async () => {
+    try {
+      console.log("Fetching orders...");
+      const response = await fetch("/api/seller/orders", {
+        method: "GET",
+        headers: {
+          "Cache-Control": "no-cache",
+          Pragma: "no-cache",
+        },
+      });
+      console.log("Orders response status:", response.status);
+
+      if (response.ok) {
+        const data = await response.json();
+        console.log("Orders fetched successfully:", data.length, "orders");
+        console.log("Setting orders state with:", data);
+
+        // Ensure data is an array
+        if (Array.isArray(data)) {
+          setOrders(data);
+          console.log(
+            "Orders state updated successfully with",
+            data.length,
+            "orders"
+          );
+        } else {
+          console.error("API returned non-array data:", data);
+          setOrders([]);
+        }
+      } else {
+        console.error(
+          "Failed to fetch orders:",
+          response.status,
+          response.statusText
+        );
+        const errorData = await response.json().catch(() => ({}));
+        console.error("Error details:", errorData);
+        // Don't clear orders on error, keep existing data
+        toast.error("Failed to refresh orders");
+      }
+    } catch (error) {
+      console.error("Error fetching orders:", error);
+      // Don't clear orders on error, keep existing data
+      toast.error("Network error while refreshing orders");
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (status === "loading") return;
@@ -80,22 +134,24 @@ export default function SellerOrdersPage() {
       return;
     }
 
+    // Immediately fetch orders when component is ready
+    console.log("Component ready, fetching orders immediately...");
     fetchOrders();
-  }, [session, status, router]);
+  }, [session, status, router, fetchOrders]);
 
-  const fetchOrders = async () => {
-    try {
-      const response = await fetch("/api/seller/orders");
-      if (response.ok) {
-        const data = await response.json();
-        setOrders(data);
-      }
-    } catch (error) {
-      console.error("Error fetching orders:", error);
-    } finally {
-      setIsLoading(false);
+  // Effect to ensure orders don't disappear when modal opens
+  useEffect(() => {
+    console.log("Orders state changed:", {
+      ordersCount: orders.length,
+      showPinModal,
+      orders: orders.map((o) => ({ id: o._id, status: o.status })),
+    });
+
+    if (showPinModal && orders.length === 0) {
+      console.warn("Modal opened but orders are empty, attempting to refetch");
+      fetchOrders();
     }
-  };
+  }, [showPinModal, orders.length, fetchOrders, orders]);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
@@ -132,30 +188,112 @@ export default function SellerOrdersPage() {
     return email;
   };
 
-  const handleProceedOrder = async (orderId: string) => {
-    setProcessingOrder(orderId);
+  const handleProceedOrder = (orderId: string) => {
+    console.log("Opening modal for order:", orderId);
+    console.log("Current orders count before modal:", orders.length);
+
+    // Check if orders exist
+    if (orders.length === 0) {
+      console.error("No orders available to proceed");
+      toast.error("No orders available to proceed");
+      return;
+    }
+
+    // Check if the order exists
+    const orderExists = orders.find((order) => order._id === orderId);
+    if (!orderExists) {
+      console.error("Order not found:", orderId);
+      toast.error("Order not found");
+      return;
+    }
+
+    setPinOrderId(orderId);
+    setProceedPin("");
+    setProceedPinError("");
+    setShowPinModal(true);
+  };
+
+  // Force refresh function
+  const forceRefreshOrders = useCallback(async () => {
+    console.log("Force refreshing orders...");
+    setIsLoading(true);
+    await fetchOrders();
+    setIsLoading(false);
+  }, [fetchOrders]);
+
+  const submitProceedOrder = async () => {
+    if (processingOrder) {
+      console.warn("Already processing an order, aborting duplicate submit.");
+      return;
+    }
+    setProcessingOrder(pinOrderId);
+    setProceedPinError("");
+
+    if (!proceedPin) {
+      setProceedPinError("Please enter your transaction PIN");
+      setProcessingOrder(null);
+      return;
+    }
+
+    if (proceedPin.length !== 4) {
+      setProceedPinError("PIN must be 4 digits");
+      setProcessingOrder(null);
+      return;
+    }
+
     try {
-      const response = await fetch(`/api/seller/orders/${orderId}/proceed`, {
+      console.log("Submitting PIN:", proceedPin, "for order:", pinOrderId);
+      console.log(
+        "Request body:",
+        JSON.stringify({ transactionPin: proceedPin })
+      );
+      console.log("Current state:", {
+        pinOrderId,
+        proceedPin,
+        processingOrder,
+      });
+      const response = await fetch(`/api/seller/orders/${pinOrderId}/proceed`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ transactionPin: proceedPin }),
       });
 
-      if (response.ok) {
-        toast.success("Order processed successfully!");
-        fetchOrders(); // Refresh orders
-      } else {
-        const error = await response.json();
-        if (error.error === "Insufficient funds") {
-          setInsufficientFundsData({
-            requiredAmount: error.requiredAmount,
-            availableBalance: error.availableBalance,
-          });
-          setShowInsufficientFundsModal(true);
-        } else {
-          toast.error(error.message || "Failed to process order");
-        }
+      const text = await response.text();
+      console.log("Raw response text:", text);
+      let result;
+      try {
+        result = JSON.parse(text);
+      } catch {
+        result = { error: "Invalid JSON in response" };
       }
-    } catch {
-      toast.error("An error occurred while processing the order");
+
+      if (response.ok) {
+        console.log("Order processed successfully:", result);
+        toast.success("Order processed successfully!");
+
+        // Update the order locally instead of fetching all orders
+        if (result.order) {
+          setOrders((prevOrders) =>
+            prevOrders.map((order) =>
+              order._id === pinOrderId
+                ? { ...order, status: result.order.status }
+                : order
+            )
+          );
+        }
+
+        // Close modal
+        setShowPinModal(false);
+        setPinOrderId(null);
+        setProceedPin("");
+        setProceedPinError("");
+      } else {
+        console.error("Failed to process order:", result);
+        setProceedPinError(result.error || "Failed to process order");
+      }
+    } catch (error) {
+      console.error("Error processing order:", error);
+      setProceedPinError("An error occurred while processing the order");
     } finally {
       setProcessingOrder(null);
     }
@@ -206,7 +344,20 @@ export default function SellerOrdersPage() {
     }
   };
 
-  const getOrderStats = () => {
+  const filteredOrders = useMemo(() => {
+    return orders.filter((order) => {
+      const matchesSearch =
+        order.buyerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        order.buyerEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        order.productId.title.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesStatus =
+        statusFilter === "all" || order.status === statusFilter;
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [orders, searchTerm, statusFilter]);
+
+  const stats = useMemo(() => {
     const total = orders.length;
     const pending = orders.filter((order) => order.status === "pending").length;
     const confirmed = orders.filter(
@@ -223,19 +374,7 @@ export default function SellerOrdersPage() {
       .reduce((sum, order) => sum + order.totalAmount, 0);
 
     return { total, pending, confirmed, onTheWay, delivered, totalRevenue };
-  };
-
-  const filteredOrders = orders.filter((order) => {
-    const matchesSearch =
-      order.buyerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      order.buyerEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      order.productId.title.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus =
-      statusFilter === "all" || order.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
-
-  const stats = getOrderStats();
+  }, [orders]);
 
   if (status === "loading" || isLoading) {
     return (
@@ -364,6 +503,16 @@ export default function SellerOrdersPage() {
                 Show Details
               </>
             )}
+          </button>
+          <button
+            onClick={() => {
+              console.log("Manual refresh clicked");
+              forceRefreshOrders();
+            }}
+            className="flex items-center gap-2 px-4 py-2 bg-primary text-white hover:bg-primary/90 rounded-lg transition-colors"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Refresh
           </button>
         </div>
       </div>
@@ -598,6 +747,74 @@ export default function SellerOrdersPage() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {showPinModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
+          <motion.div
+            initial={{ opacity: 0, y: 40, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            className="bg-background rounded-3xl shadow-2xl p-0 w-full max-w-sm relative border border-gray-200/50"
+          >
+            <div className="px-6 py-6 border-b border-gray-200/50">
+              <h2 className="text-xl font-bold text-foreground mb-2">
+                Enter Transaction PIN
+              </h2>
+              <p className="text-sm text-muted-foreground mb-4">
+                Please enter your 4-digit transaction PIN to proceed with the
+                order.
+              </p>
+              <input
+                type="password"
+                maxLength={4}
+                value={proceedPin}
+                onChange={(e) =>
+                  setProceedPin(e.target.value.replace(/\D/g, "").slice(0, 4))
+                }
+                className="w-full px-4 py-3 border border-gray-300 rounded-xl bg-white text-black focus:ring-2 focus:ring-warning/20 focus:border-warning transition-all placeholder:text-gray-500"
+                placeholder="Enter 4-digit PIN"
+                required
+              />
+              {proceedPinError && (
+                <p className="text-sm text-red-600 mt-1">{proceedPinError}</p>
+              )}
+              <div className="flex gap-3 mt-6">
+                <button
+                  type="button"
+                  onClick={() => {
+                    console.log(
+                      "Closing modal, current orders count:",
+                      orders.length
+                    );
+                    setShowPinModal(false);
+                    setPinOrderId(null);
+                    setProceedPin("");
+                    setProceedPinError("");
+                    setProcessingOrder(null);
+                  }}
+                  className="flex-1 px-4 py-3 bg-gray-100 text-gray-900 rounded-xl font-medium hover:bg-gray-200 transition-all"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={submitProceedOrder}
+                  disabled={processingOrder === pinOrderId}
+                  className="flex-1 px-4 py-3 bg-primary text-white rounded-xl font-medium hover:bg-primary/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                >
+                  {processingOrder === pinOrderId ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                      Processing...
+                    </>
+                  ) : (
+                    <>Proceed</>
+                  )}
+                </button>
+              </div>
+            </div>
+          </motion.div>
         </div>
       )}
     </DashboardLayout>

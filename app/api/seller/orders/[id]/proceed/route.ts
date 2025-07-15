@@ -19,7 +19,22 @@ export async function POST(
     await dbConnect();
 
     const { id: orderId } = await params;
-    const sellerId = (session as any).user.id;
+    let transactionPin;
+    try {
+      const body = await request.text();
+      console.log("Raw request body:", body);
+      if (!body) {
+        return NextResponse.json(
+          { error: "Missing request body" },
+          { status: 400 }
+        );
+      }
+      const parsed = JSON.parse(body);
+      transactionPin = parsed.transactionPin;
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+    const sellerId = (session as { user: { id: string } }).user.id;
 
     // Find the order and verify it belongs to this seller
     const order = await Order.findById(orderId);
@@ -34,6 +49,41 @@ export async function POST(
     if (order.status !== "pending") {
       return NextResponse.json(
         { error: "Order is not in pending status" },
+        { status: 400 }
+      );
+    }
+
+    // Validate transaction pin
+    const user = await import("@/models/User").then((m) =>
+      m.default.findById(sellerId)
+    );
+    if (!user || !user.transactionPin) {
+      return NextResponse.json(
+        { error: "No transaction PIN set for this seller" },
+        { status: 400 }
+      );
+    }
+    const storedPin = String(user.transactionPin).trim();
+    const submittedPin = String(transactionPin || "").trim();
+
+    console.log("Debug PIN verification (proceed order):", {
+      userId: sellerId,
+      userFound: !!user,
+      storedPin: user?.transactionPin,
+      submittedPin: transactionPin,
+      pinType: typeof user?.transactionPin,
+      submittedPinType: typeof transactionPin,
+      pinsMatch: user?.transactionPin === transactionPin,
+      userEmail: user?.email,
+      userRole: user?.role,
+      storedPinNormalized: storedPin,
+      submittedPinNormalized: submittedPin,
+      normalizedPinsMatch: storedPin === submittedPin,
+    });
+
+    if (!transactionPin || storedPin !== submittedPin) {
+      return NextResponse.json(
+        { error: "Invalid transaction PIN" },
         { status: 400 }
       );
     }
@@ -93,9 +143,21 @@ export async function POST(
     order.status = "on_the_way";
     await order.save();
 
+    // Ensure Product model is loaded before populating
+    await import("@/models/Product");
+
+    // Populate the order with product details before returning
+    const populatedOrder = await Order.findById(order._id).populate(
+      "productId",
+      "title image price"
+    );
+
     return NextResponse.json({
       message: "Order processed successfully",
-      order: order,
+      order: {
+        ...populatedOrder.toObject(),
+        _id: populatedOrder._id.toString(),
+      },
       wallet: {
         balance: wallet.balance,
         pendingBalance: wallet.pendingBalance,

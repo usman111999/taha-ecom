@@ -12,10 +12,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { amount } = await request.json();
+    const { amount, transactionPin } = await request.json();
 
-    if (!amount || amount <= 0) {
-      return NextResponse.json({ error: "Invalid amount" }, { status: 400 });
+    if (!amount || amount <= 0 || !transactionPin) {
+      return NextResponse.json(
+        { error: "Amount and transaction PIN are required" },
+        { status: 400 }
+      );
     }
 
     await dbConnect();
@@ -24,6 +27,37 @@ export async function POST(request: NextRequest) {
     const seller = await User.findById(session.user.id);
     if (!seller) {
       return NextResponse.json({ error: "Seller not found" }, { status: 404 });
+    }
+    if (!seller.transactionPin) {
+      return NextResponse.json(
+        { error: "No transaction PIN set for this seller" },
+        { status: 400 }
+      );
+    }
+    // Normalize and compare pins
+    const storedPin = String(seller.transactionPin).trim();
+    const submittedPin = String(transactionPin).trim();
+
+    console.log("Debug PIN verification (funding):", {
+      userId: session.user.id,
+      userFound: !!seller,
+      storedPin: seller?.transactionPin,
+      submittedPin: transactionPin,
+      pinType: typeof seller?.transactionPin,
+      submittedPinType: typeof transactionPin,
+      pinsMatch: seller?.transactionPin === transactionPin,
+      userEmail: seller?.email,
+      userRole: seller?.role,
+      storedPinNormalized: storedPin,
+      submittedPinNormalized: submittedPin,
+      normalizedPinsMatch: storedPin === submittedPin,
+    });
+
+    if (storedPin !== submittedPin) {
+      return NextResponse.json(
+        { error: "Invalid transaction PIN" },
+        { status: 400 }
+      );
     }
 
     // Create funding request transaction
