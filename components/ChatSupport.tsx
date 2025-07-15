@@ -43,11 +43,29 @@ export default function ChatSupport({
   }, [userId, role]);
 
   useEffect(() => {
+    const sellerIdToFetch = role === "seller" ? userId : receiverId;
+    if (!sellerIdToFetch) return;
+    fetch(`/api/support-messages/history?sellerId=${sellerIdToFetch}`)
+      .then((res) => res.json())
+      .then((data) => {
+        setMessages(data || []);
+      });
+  }, [userId, role, receiverId]);
+
+  useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
   const sendMessage = () => {
-    if (!input.trim() || !socket) return;
+    if (!input.trim()) return;
+    if (!socket) {
+      console.warn("Socket not ready");
+      return;
+    }
+    if (!userId) {
+      console.error("UserId is empty! Cannot send message.");
+      return;
+    }
     const msg: Message = {
       senderId: userId,
       senderRole: role,
@@ -55,13 +73,14 @@ export default function ChatSupport({
       message: input,
       createdAt: new Date().toISOString(),
     };
+    console.log("Emitting support-message", msg);
     socket.emit("support-message", msg);
     setMessages((prev) => [...prev, msg]);
     setInput("");
   };
 
   return (
-    <div className="flex flex-col h-96 w-full max-w-md border border-gray-700 rounded-lg shadow-lg bg-gray-900">
+    <div className="flex flex-col w-full" style={{ height: "90vh" }}>
       <div className="px-4 py-2 border-b border-gray-800 bg-gray-800 font-semibold text-gray-100">
         Support Chat
       </div>
@@ -107,6 +126,7 @@ export default function ChatSupport({
         <button
           className="ml-2 px-4 py-2 bg-primary text-white rounded hover:bg-primary-dark transition"
           onClick={sendMessage}
+          disabled={!userId || !socket}
         >
           Send
         </button>

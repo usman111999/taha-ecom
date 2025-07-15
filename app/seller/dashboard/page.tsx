@@ -15,6 +15,7 @@ import {
 import DashboardLayout from "@/components/DashboardLayout";
 import ChatSupport from "@/components/ChatSupport";
 import { useSession } from "next-auth/react";
+import { useSearchParams } from "next/navigation";
 
 interface SellerStats {
   totalProducts: number;
@@ -40,6 +41,9 @@ interface Order {
 }
 
 export default function SellerDashboard() {
+  const searchParams = useSearchParams();
+  const initialTab = searchParams.get("tab") || "dashboard";
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [stats, setStats] = useState<SellerStats>({
     totalProducts: 0,
     totalOrders: 0,
@@ -51,10 +55,13 @@ export default function SellerDashboard() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showMaskedInfo, setShowMaskedInfo] = useState(false);
-  const [activeTab, setActiveTab] = useState("dashboard");
   const { data: session } = useSession();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const userId = (session?.user as any)?.id || "";
+
+  useEffect(() => {
+    setActiveTab(searchParams.get("tab") || "dashboard");
+  }, [searchParams]);
 
   useEffect(() => {
     fetchDashboardData();
@@ -179,14 +186,7 @@ export default function SellerDashboard() {
   }
 
   return (
-    <DashboardLayout
-      requiredRole="seller"
-      title="Seller Dashboard"
-      sidebarProps={{
-        activeTab,
-        onSelectTab: setActiveTab,
-      }}
-    >
+    <DashboardLayout requiredRole="seller" title="Seller Dashboard">
       {activeTab === "dashboard" && (
         <>
           {/* Stats Grid */}

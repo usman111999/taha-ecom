@@ -46,7 +46,7 @@ export default function DashboardLayout({
       return;
     }
 
-    // For sellers, check verification status
+    // Only check verification status for sellers
     if (requiredRole === "seller" && user?.verificationStatus === "pending") {
       router.push("/seller/pending");
       return;

@@ -2,18 +2,10 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { signIn, getSession } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { signIn } from "next-auth/react";
+import { useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Loader2, Shield, ShoppingBag } from "lucide-react";
 import toast from "react-hot-toast";
-
-interface ExtendedUser {
-  id: string;
-  email: string;
-  role: string;
-  storeName?: string;
-  verificationStatus?: string;
-}
 
 export default function SignInPage() {
   const [email, setEmail] = useState("");
@@ -24,7 +16,6 @@ export default function SignInPage() {
     "seller"
   );
 
-  const router = useRouter();
   const searchParams = useSearchParams();
   const roleParam = searchParams.get("role") as "admin" | "seller";
 
@@ -40,24 +31,14 @@ export default function SignInPage() {
     setIsLoading(true);
 
     try {
-      const result = await signIn("credentials", {
+      await signIn("credentials", {
         email,
         password,
         role: selectedRole,
-        redirect: false,
+        redirect: true,
+        callbackUrl:
+          selectedRole === "admin" ? "/admin/dashboard" : "/seller/dashboard",
       });
-
-      if (result?.error) {
-        toast.error(result.error);
-      } else {
-        toast.success("Signed in successfully!");
-        const session = await getSession();
-        if ((session?.user as ExtendedUser)?.role === "admin") {
-          router.push("/admin/dashboard");
-        } else {
-          router.push("/seller/dashboard");
-        }
-      }
     } catch {
       toast.error("An error occurred during sign in");
     } finally {

@@ -25,8 +25,6 @@ interface SidebarProps {
   userRole: "admin" | "seller";
   userEmail: string;
   storeName?: string;
-  onSelectTab?: (tab: string) => void;
-  activeTab?: string;
 }
 
 export type { SidebarProps };
@@ -42,11 +40,8 @@ export default function Sidebar({
   userRole,
   userEmail,
   storeName,
-  onSelectTab,
-  activeTab,
 }: SidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [expandedItems, setExpandedItems] = useState<string[]>([]);
   const pathname = usePathname();
 
   // Check if animation has already played in this session
@@ -149,22 +144,12 @@ export default function Sidebar({
     ...navItems,
     {
       label: "Support Chat",
-      href: "#support-chat",
+      href: userRole === "admin" ? "/admin/chat" : "/seller/chat",
       icon: Headphones,
-      isChat: true,
     },
   ];
 
-  const toggleExpanded = (label: string) => {
-    setExpandedItems((prev) =>
-      prev.includes(label)
-        ? prev.filter((item) => item !== label)
-        : [...prev, label]
-    );
-  };
-
   const isActive = (href: string) => pathname === href;
-  const isSubItemActive = (href: string) => pathname === href;
 
   const handleSignOut = async () => {
     await signOut({ callbackUrl: "/" });
@@ -215,97 +200,29 @@ export default function Sidebar({
         <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
           {fullNavItems.map((item) => (
             <div key={item.label}>
-              {"isChat" in item && item.isChat ? (
-                <div
-                  className={`sidebar-item flex items-center px-3 py-2 text-sm font-medium cursor-pointer ${
-                    activeTab === "chat"
-                      ? "active"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                  onClick={() => onSelectTab && onSelectTab("chat")}
-                >
-                  <item.icon className="w-5 h-5 mr-3 flex-shrink-0" />
-                  {!isCollapsed && (
-                    <motion.span
-                      initial={shouldAnimate ? { opacity: 0 } : { opacity: 1 }}
-                      animate={{ opacity: 1 }}
-                      className="flex-1"
-                    >
-                      {item.label}
-                    </motion.span>
-                  )}
-                </div>
-              ) : (
-                <Link href={item.href}>
-                  <div
-                    className={`sidebar-item flex items-center px-3 py-2 text-sm font-medium cursor-pointer ${
-                      isActive(item.href)
-                        ? "active"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
+              <Link
+                href={item.href}
+                className={`sidebar-item flex items-center px-3 py-2 text-sm font-medium cursor-pointer ${
+                  isActive(item.href) ||
+                  (item.href.includes("/admin/chat") &&
+                    pathname.includes("/admin/chat")) ||
+                  (item.href.includes("/seller/dashboard?tab=chat") &&
+                    pathname.includes("/seller/dashboard"))
+                    ? "active"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <item.icon className="w-5 h-5 mr-3 flex-shrink-0" />
+                {!isCollapsed && (
+                  <motion.span
+                    initial={shouldAnimate ? { opacity: 0 } : { opacity: 1 }}
+                    animate={{ opacity: 1 }}
+                    className="flex-1"
                   >
-                    <item.icon className="w-5 h-5 mr-3 flex-shrink-0" />
-                    {!isCollapsed && (
-                      <motion.span
-                        initial={
-                          shouldAnimate ? { opacity: 0 } : { opacity: 1 }
-                        }
-                        animate={{ opacity: 1 }}
-                        className="flex-1"
-                      >
-                        {item.label}
-                      </motion.span>
-                    )}
-                    {!isCollapsed && "subItems" in item && item.subItems && (
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          toggleExpanded(item.label);
-                        }}
-                        className="ml-auto"
-                      >
-                        <ChevronRight
-                          className={`w-4 h-4 transition-transform ${
-                            expandedItems.includes(item.label)
-                              ? "rotate-90"
-                              : ""
-                          }`}
-                        />
-                      </button>
-                    )}
-                  </div>
-                </Link>
-              )}
-              {/* Sub-items */}
-              {!isCollapsed &&
-                "subItems" in item &&
-                item.subItems &&
-                expandedItems.includes(item.label) && (
-                  <motion.div
-                    initial={
-                      shouldAnimate
-                        ? { opacity: 0, height: 0 }
-                        : { opacity: 1, height: "auto" }
-                    }
-                    animate={{ opacity: 1, height: "auto" }}
-                    className="ml-6 space-y-1"
-                  >
-                    {item.subItems.map((subItem: any) => (
-                      <Link key={subItem.href} href={subItem.href}>
-                        <div
-                          className={`sidebar-item flex items-center px-3 py-2 text-sm cursor-pointer ${
-                            isSubItemActive(subItem.href)
-                              ? "text-primary bg-sidebar-active bg-opacity-20"
-                              : "text-muted-foreground hover:text-foreground"
-                          }`}
-                        >
-                          <span className="w-2 h-2 bg-current rounded-full mr-3" />
-                          {subItem.label}
-                        </div>
-                      </Link>
-                    ))}
-                  </motion.div>
+                    {item.label}
+                  </motion.span>
                 )}
+              </Link>
             </div>
           ))}
         </nav>

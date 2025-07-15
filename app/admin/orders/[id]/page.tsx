@@ -15,7 +15,6 @@ import {
   Clock,
   CheckCircle,
   Truck,
-  DollarSign,
   Store,
   Eye,
   EyeOff,
@@ -67,7 +66,8 @@ export default function AdminOrderDetailsPage({
   useEffect(() => {
     if (status === "loading") return;
 
-    if (!session || (session.user as any)?.role !== "admin") {
+    type AdminUser = { role: string };
+    if (!session || (session.user as AdminUser)?.role !== "admin") {
       router.push("/auth/signin?role=admin");
       return;
     }
@@ -108,7 +108,7 @@ export default function AdminOrderDetailsPage({
       } else {
         toast.error("Failed to update order status");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred");
     }
   };

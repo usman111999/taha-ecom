@@ -1,10 +1,18 @@
-import NextAuth from "next-auth";
+import NextAuth from "next-auth/next";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/mongodb";
 import User from "@/models/User";
-import { JWT } from "next-auth/jwt";
-import { Session } from "next-auth";
+import type { JWT } from "next-auth/jwt";
+import type { Session, User as NextAuthUser } from "next-auth";
+
+type CustomToken = JWT & {
+  sub?: string;
+  role?: string;
+  storeName?: string;
+  verificationStatus?: string;
+  email?: string;
+};
 
 const handler = NextAuth({
   secret: process.env.NEXTAUTH_SECRET,
@@ -31,8 +39,8 @@ const handler = NextAuth({
           return null;
         }
 
+        // Remove hardcoded admin logic. Always check DB for user.
         await dbConnect();
-
         const user = await User.findOne({
           email: credentials.email,
           role: credentials.role,
@@ -69,24 +77,35 @@ const handler = NextAuth({
     }),
   ],
   callbacks: {
-    async jwt({ token, user }: { token: JWT; user?: Record<string, unknown> }) {
+    async jwt({ token, user }: { token: JWT; user?: NextAuthUser }) {
       if (user) {
-        token.role = String(user.role);
-        token.storeName = user.storeName ? String(user.storeName) : undefined;
-        token.verificationStatus = user.verificationStatus
-          ? String(user.verificationStatus)
-          : undefined;
+        const u = user as {
+          id?: string;
+          role?: string;
+          storeName?: string;
+          verificationStatus?: string;
+          email?: string;
+        };
+        const customToken = token as CustomToken;
+        customToken.role = u.role ?? "";
+        customToken.storeName = u.storeName ?? "";
+        customToken.verificationStatus = u.verificationStatus ?? "";
+        customToken.email = u.email ?? "";
+        customToken.sub = u.id ?? "";
       }
       return token;
     },
     async session({ session, token }: { session: Session; token: JWT }) {
-      if (token) {
-        session.user.id =
-          "sub" in token && typeof token.sub === "string" ? token.sub : "";
-        session.user.role = token.role as string;
-        session.user.storeName = token.storeName as string;
-        session.user.verificationStatus = token.verificationStatus as string;
-      }
+      const customToken = token as CustomToken;
+      // Extend session.user instead of replacing it
+      session.user = {
+        ...session.user,
+        id: customToken.sub ?? "",
+        email: customToken.email ?? "",
+        role: customToken.role ?? "",
+        storeName: customToken.storeName ?? "",
+        verificationStatus: customToken.verificationStatus ?? "",
+      };
       return session;
     },
   },
