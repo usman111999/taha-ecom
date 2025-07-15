@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import Sidebar from "./Sidebar";
+import type { SidebarProps } from "./Sidebar";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
   requiredRole: "admin" | "seller";
   title?: string;
+  sidebarProps?: Partial<SidebarProps>;
 }
 
 interface ExtendedUser {
@@ -24,6 +26,7 @@ export default function DashboardLayout({
   children,
   requiredRole,
   title,
+  sidebarProps = {},
 }: DashboardLayoutProps) {
   const { data: session, status } = useSession();
   const router = useRouter();
@@ -78,6 +81,7 @@ export default function DashboardLayout({
         userRole={(session.user as ExtendedUser).role as "admin" | "seller"}
         userEmail={(session.user as ExtendedUser).email}
         storeName={(session.user as ExtendedUser).storeName}
+        {...sidebarProps}
       />
 
       <div className="ml-64 min-h-screen">

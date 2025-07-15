@@ -140,7 +140,8 @@ export async function POST(
     await deductionTransaction.save();
 
     // Update order status
-    order.status = "on_the_way";
+    order.status = "confirmed";
+    order.paymentStatus = "paid";
     await order.save();
 
     // Ensure Product model is loaded before populating

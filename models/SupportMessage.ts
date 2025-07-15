@@ -1,0 +1,20 @@
+import { Schema, Document, models, model } from "mongoose";
+
+export interface ISupportMessage extends Document {
+  senderId: string;
+  senderRole: "seller" | "admin";
+  receiverId: string;
+  message: string;
+  createdAt: Date;
+}
+
+const SupportMessageSchema = new Schema<ISupportMessage>({
+  senderId: { type: String, required: true },
+  senderRole: { type: String, enum: ["seller", "admin"], required: true },
+  receiverId: { type: String, required: true },
+  message: { type: String, required: true },
+  createdAt: { type: Date, default: Date.now },
+});
+
+export default models.SupportMessage ||
+  model<ISupportMessage>("SupportMessage", SupportMessageSchema);

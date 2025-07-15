@@ -41,6 +41,13 @@ interface Order {
   updatedAt: string;
 }
 
+function truncateWords(text: string, wordLimit: number = 5) {
+  if (!text) return "";
+  const words = text.split(" ");
+  if (words.length <= wordLimit) return text;
+  return words.slice(0, wordLimit).join(" ") + " ...";
+}
+
 export default function SellerOrdersPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
@@ -189,28 +196,31 @@ export default function SellerOrdersPage() {
   };
 
   const handleProceedOrder = (orderId: string) => {
-    console.log("Opening modal for order:", orderId);
-    console.log("Current orders count before modal:", orders.length);
+    setSearchTerm(""); // Clear the search input first
+    setTimeout(() => {
+      console.log("Opening modal for order:", orderId);
+      console.log("Current orders count before modal:", orders.length);
 
-    // Check if orders exist
-    if (orders.length === 0) {
-      console.error("No orders available to proceed");
-      toast.error("No orders available to proceed");
-      return;
-    }
+      // Check if orders exist
+      if (orders.length === 0) {
+        console.error("No orders available to proceed");
+        toast.error("No orders available to proceed");
+        return;
+      }
 
-    // Check if the order exists
-    const orderExists = orders.find((order) => order._id === orderId);
-    if (!orderExists) {
-      console.error("Order not found:", orderId);
-      toast.error("Order not found");
-      return;
-    }
+      // Check if the order exists
+      const orderExists = orders.find((order) => order._id === orderId);
+      if (!orderExists) {
+        console.error("Order not found:", orderId);
+        toast.error("Order not found");
+        return;
+      }
 
-    setPinOrderId(orderId);
-    setProceedPin("");
-    setProceedPinError("");
-    setShowPinModal(true);
+      setPinOrderId(orderId);
+      setProceedPin("");
+      setProceedPinError("");
+      setShowPinModal(true);
+    }, 0);
   };
 
   // Force refresh function
@@ -276,7 +286,11 @@ export default function SellerOrdersPage() {
           setOrders((prevOrders) =>
             prevOrders.map((order) =>
               order._id === pinOrderId
-                ? { ...order, status: result.order.status }
+                ? {
+                    ...order,
+                    status: result.order.status,
+                    paymentStatus: result.order.paymentStatus,
+                  }
                 : order
             )
           );
@@ -467,11 +481,13 @@ export default function SellerOrdersPage() {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5" />
               <input
-                type="text"
+                type="search"
                 placeholder="Search orders by customer name, email, or product..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="input w-full pl-10 pr-4 py-2"
+                autoComplete="new-password"
+                name="orderSearchXyz123"
               />
             </div>
           </div>
@@ -572,7 +588,7 @@ export default function SellerOrdersPage() {
                         />
                         <div>
                           <div className="text-sm font-medium text-foreground">
-                            {order.productId.title}
+                            {truncateWords(order.productId.title)}
                           </div>
                           <div className="text-sm text-muted-foreground">
                             {formatCurrency(order.productId.price)}
@@ -775,6 +791,8 @@ export default function SellerOrdersPage() {
                 className="w-full px-4 py-3 border border-gray-300 rounded-xl bg-white text-black focus:ring-2 focus:ring-warning/20 focus:border-warning transition-all placeholder:text-gray-500"
                 placeholder="Enter 4-digit PIN"
                 required
+                autoComplete="new-password"
+                name="transactionPinXyz123"
               />
               {proceedPinError && (
                 <p className="text-sm text-red-600 mt-1">{proceedPinError}</p>

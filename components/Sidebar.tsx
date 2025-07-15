@@ -17,6 +17,7 @@ import {
   Shield,
   ShoppingBag,
   Settings,
+  Headphones,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 
@@ -24,7 +25,11 @@ interface SidebarProps {
   userRole: "admin" | "seller";
   userEmail: string;
   storeName?: string;
+  onSelectTab?: (tab: string) => void;
+  activeTab?: string;
 }
+
+export type { SidebarProps };
 
 interface NavItem {
   label: string;
@@ -37,6 +42,8 @@ export default function Sidebar({
   userRole,
   userEmail,
   storeName,
+  onSelectTab,
+  activeTab,
 }: SidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
@@ -137,6 +144,17 @@ export default function Sidebar({
 
   const navItems = userRole === "admin" ? adminNavItems : sellerNavItems;
 
+  // Add Support Chat to navItems
+  const fullNavItems = [
+    ...navItems,
+    {
+      label: "Support Chat",
+      href: "#support-chat",
+      icon: Headphones,
+      isChat: true,
+    },
+  ];
+
   const toggleExpanded = (label: string) => {
     setExpandedItems((prev) =>
       prev.includes(label)
@@ -195,15 +213,16 @@ export default function Sidebar({
 
         {/* Navigation */}
         <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
-          {navItems.map((item) => (
+          {fullNavItems.map((item) => (
             <div key={item.label}>
-              <Link href={item.href}>
+              {"isChat" in item && item.isChat ? (
                 <div
                   className={`sidebar-item flex items-center px-3 py-2 text-sm font-medium cursor-pointer ${
-                    isActive(item.href)
+                    activeTab === "chat"
                       ? "active"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
+                  onClick={() => onSelectTab && onSelectTab("chat")}
                 >
                   <item.icon className="w-5 h-5 mr-3 flex-shrink-0" />
                   {!isCollapsed && (
@@ -215,26 +234,51 @@ export default function Sidebar({
                       {item.label}
                     </motion.span>
                   )}
-                  {!isCollapsed && item.subItems && (
-                    <button
-                      onClick={(e) => {
-                        e.preventDefault();
-                        toggleExpanded(item.label);
-                      }}
-                      className="ml-auto"
-                    >
-                      <ChevronRight
-                        className={`w-4 h-4 transition-transform ${
-                          expandedItems.includes(item.label) ? "rotate-90" : ""
-                        }`}
-                      />
-                    </button>
-                  )}
                 </div>
-              </Link>
-
+              ) : (
+                <Link href={item.href}>
+                  <div
+                    className={`sidebar-item flex items-center px-3 py-2 text-sm font-medium cursor-pointer ${
+                      isActive(item.href)
+                        ? "active"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <item.icon className="w-5 h-5 mr-3 flex-shrink-0" />
+                    {!isCollapsed && (
+                      <motion.span
+                        initial={
+                          shouldAnimate ? { opacity: 0 } : { opacity: 1 }
+                        }
+                        animate={{ opacity: 1 }}
+                        className="flex-1"
+                      >
+                        {item.label}
+                      </motion.span>
+                    )}
+                    {!isCollapsed && "subItems" in item && item.subItems && (
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault();
+                          toggleExpanded(item.label);
+                        }}
+                        className="ml-auto"
+                      >
+                        <ChevronRight
+                          className={`w-4 h-4 transition-transform ${
+                            expandedItems.includes(item.label)
+                              ? "rotate-90"
+                              : ""
+                          }`}
+                        />
+                      </button>
+                    )}
+                  </div>
+                </Link>
+              )}
               {/* Sub-items */}
               {!isCollapsed &&
+                "subItems" in item &&
                 item.subItems &&
                 expandedItems.includes(item.label) && (
                   <motion.div
@@ -246,7 +290,7 @@ export default function Sidebar({
                     animate={{ opacity: 1, height: "auto" }}
                     className="ml-6 space-y-1"
                   >
-                    {item.subItems.map((subItem) => (
+                    {item.subItems.map((subItem: any) => (
                       <Link key={subItem.href} href={subItem.href}>
                         <div
                           className={`sidebar-item flex items-center px-3 py-2 text-sm cursor-pointer ${
