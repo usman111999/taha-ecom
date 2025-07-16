@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { motion } from "framer-motion";
 import {
   Package,
@@ -16,6 +16,7 @@ import DashboardLayout from "@/components/DashboardLayout";
 import ChatSupport from "@/components/ChatSupport";
 import { useSession } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
+import Image from "next/image";
 
 interface SellerStats {
   totalProducts: number;
@@ -40,9 +41,9 @@ interface Order {
   createdAt: string;
 }
 
-export default function SellerDashboard() {
+function SellerDashboard() {
   const searchParams = useSearchParams();
-  const initialTab = searchParams.get("tab") || "dashboard";
+  const initialTab = searchParams?.get("tab") || "dashboard";
   const [activeTab, setActiveTab] = useState(initialTab);
   const [stats, setStats] = useState<SellerStats>({
     totalProducts: 0,
@@ -60,7 +61,7 @@ export default function SellerDashboard() {
   const userId = (session?.user as any)?.id || "";
 
   useEffect(() => {
-    setActiveTab(searchParams.get("tab") || "dashboard");
+    setActiveTab(searchParams?.get("tab") || "dashboard");
   }, [searchParams]);
 
   useEffect(() => {
@@ -282,10 +283,12 @@ export default function SellerDashboard() {
                     <tr key={order._id} className="table-row">
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
-                          <img
-                            className="h-10 w-10 rounded-lg object-cover mr-3"
+                          <Image
                             src={order.productId.image}
                             alt={order.productId.title}
+                            width={40}
+                            height={40}
+                            className="rounded-lg object-cover mr-3"
                           />
                           <div>
                             <div className="text-sm font-medium text-foreground">
@@ -339,5 +342,13 @@ export default function SellerDashboard() {
         </div>
       )}
     </DashboardLayout>
+  );
+}
+
+export default function SellerDashboardWrapper() {
+  return (
+    <Suspense>
+      <SellerDashboard />
+    </Suspense>
   );
 }

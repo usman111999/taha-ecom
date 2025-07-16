@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { motion } from "framer-motion";
 import { signIn } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Loader2, Shield, ShoppingBag } from "lucide-react";
 import toast from "react-hot-toast";
 
-export default function SignInPage() {
+function SignInPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -17,7 +17,7 @@ export default function SignInPage() {
   );
 
   const searchParams = useSearchParams();
-  const roleParam = searchParams.get("role") as "admin" | "seller";
+  const roleParam = searchParams?.get("role") as "admin" | "seller";
 
   // Set role from URL parameter
   useEffect(() => {
@@ -195,5 +195,13 @@ export default function SignInPage() {
         </div>
       </motion.div>
     </div>
+  );
+}
+
+export default function SignInPageWrapper() {
+  return (
+    <Suspense>
+      <SignInPage />
+    </Suspense>
   );
 }

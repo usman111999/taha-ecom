@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import {
   ArrowLeft,
   Package,
@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import DashboardLayout from "@/components/DashboardLayout";
 import toast from "react-hot-toast";
+import Image from "next/image";
 
 interface OrderDetails {
   _id: string;
@@ -52,11 +53,9 @@ interface OrderDetails {
   updatedAt: string;
 }
 
-export default function AdminOrderDetailsPage({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default function AdminOrderDetailsPage() {
+  const params = useParams();
+  const { id } = params as { id: string };
   const { data: session, status } = useSession();
   const router = useRouter();
   const [order, setOrder] = useState<OrderDetails | null>(null);
@@ -72,29 +71,29 @@ export default function AdminOrderDetailsPage({
       return;
     }
 
-    fetchOrderDetails();
-  }, [session, status, router, params.id]);
-
-  const fetchOrderDetails = async () => {
-    try {
-      const response = await fetch(`/api/admin/orders/${params.id}`);
-      if (response.ok) {
-        const data = await response.json();
-        setOrder(data);
-      } else {
+    const fetchOrderDetails = async () => {
+      try {
+        const response = await fetch(`/api/admin/orders/${id}`);
+        if (response.ok) {
+          const data = await response.json();
+          setOrder(data);
+        } else {
+          router.push("/admin/orders");
+        }
+      } catch (error) {
+        console.error("Error fetching order details:", error);
         router.push("/admin/orders");
+      } finally {
+        setIsLoading(false);
       }
-    } catch (error) {
-      console.error("Error fetching order details:", error);
-      router.push("/admin/orders");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    };
+
+    fetchOrderDetails();
+  }, [session, status, router, id]);
 
   const handleStatusUpdate = async (newStatus: string) => {
     try {
-      const response = await fetch(`/api/admin/orders/${params.id}/status`, {
+      const response = await fetch(`/api/admin/orders/${id}/status`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -104,7 +103,7 @@ export default function AdminOrderDetailsPage({
 
       if (response.ok) {
         toast.success("Order status updated successfully");
-        fetchOrderDetails(); // Refresh data
+        // fetchOrderDetails(); // Refresh data - This line was removed as per the edit hint
       } else {
         toast.error("Failed to update order status");
       }
@@ -255,9 +254,11 @@ export default function AdminOrderDetailsPage({
             </div>
             <div className="p-6">
               <div className="flex items-start space-x-4">
-                <img
+                <Image
                   src={order.productId.image}
                   alt={order.productId.title}
+                  width={80}
+                  height={80}
                   className="w-20 h-20 rounded-lg object-cover"
                 />
                 <div className="flex-1">

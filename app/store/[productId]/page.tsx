@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import Image from "next/image";
 
 interface Product {
   _id: string;
@@ -69,19 +70,23 @@ export default function ProductDetail() {
     <div className="min-h-screen bg-gray-50 py-10">
       <div className="max-w-4xl mx-auto bg-white rounded-xl shadow p-8 flex flex-col md:flex-row gap-8">
         <div className="flex-1">
-          <img
+          <Image
             src={product.image}
             alt={product.title}
+            width={320}
+            height={200}
             className="w-full h-80 object-contain rounded-lg border mb-4"
           />
           <div className="flex gap-2 overflow-x-auto">
             {product.images &&
               product.images.length > 0 &&
               product.images.map((img, i) => (
-                <img
+                <Image
                   key={i}
                   src={img}
                   alt={product.title + " image " + (i + 1)}
+                  width={96}
+                  height={96}
                   className="w-24 h-24 object-cover rounded border"
                 />
               ))}

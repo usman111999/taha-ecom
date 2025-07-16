@@ -18,7 +18,7 @@ export async function POST(
 
     await dbConnect();
 
-    const { id: orderId } = await params;
+    const { id } = await params;
     let transactionPin;
     try {
       const body = await request.text();
@@ -37,7 +37,7 @@ export async function POST(
     const sellerId = (session as { user: { id: string } }).user.id;
 
     // Find the order and verify it belongs to this seller
-    const order = await Order.findById(orderId);
+    const order = await Order.findById(id);
     if (!order) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }

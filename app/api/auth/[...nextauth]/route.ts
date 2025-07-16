@@ -4,7 +4,6 @@ import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/mongodb";
 import User from "@/models/User";
 import type { JWT } from "next-auth/jwt";
-import type { Session, User as NextAuthUser } from "next-auth";
 
 type CustomToken = JWT & {
   sub?: string;
@@ -77,7 +76,7 @@ const handler = NextAuth({
     }),
   ],
   callbacks: {
-    async jwt({ token, user }: { token: JWT; user?: NextAuthUser }) {
+    async jwt({ token, user }) {
       if (user) {
         const u = user as {
           id?: string;
@@ -86,7 +85,8 @@ const handler = NextAuth({
           verificationStatus?: string;
           email?: string;
         };
-        const customToken = token as CustomToken;
+        // Use 'as unknown as CustomToken' to avoid 'any' linter error
+        const customToken = token as unknown as CustomToken;
         customToken.role = u.role ?? "";
         customToken.storeName = u.storeName ?? "";
         customToken.verificationStatus = u.verificationStatus ?? "";
@@ -95,17 +95,18 @@ const handler = NextAuth({
       }
       return token;
     },
-    async session({ session, token }: { session: Session; token: JWT }) {
-      const customToken = token as CustomToken;
+    async session({ session, token }) {
+      // Use 'as unknown as CustomToken' to avoid 'any' linter error
+      const customToken = token as unknown as CustomToken;
       // Extend session.user instead of replacing it
       session.user = {
-        ...session.user,
+        ...(session.user || {}),
         id: customToken.sub ?? "",
         email: customToken.email ?? "",
         role: customToken.role ?? "",
         storeName: customToken.storeName ?? "",
         verificationStatus: customToken.verificationStatus ?? "",
-      };
+      } as typeof session.user;
       return session;
     },
   },

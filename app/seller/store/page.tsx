@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Package, Search } from "lucide-react";
 import DashboardLayout from "@/components/DashboardLayout";
+import Image from "next/image";
 
 interface Product {
   _id: string;
@@ -177,9 +178,11 @@ export default function SellerStorePage() {
             whileHover={{ y: -5 }}
           >
             <div className="relative">
-              <img
+              <Image
                 src={product.image}
                 alt={product.title}
+                width={300}
+                height={200}
                 className="w-full h-48 object-cover"
               />
             </div>

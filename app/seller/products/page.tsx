@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Search, Package } from "lucide-react";
 import DashboardLayout from "@/components/DashboardLayout";
 import Link from "next/link";
+import Image from "next/image";
 
 interface Product {
   _id: string;
@@ -179,9 +180,11 @@ export default function SellerProductsPage() {
                 whileHover={{ y: -5 }}
               >
                 <div className="relative">
-                  <img
+                  <Image
                     src={product.image}
                     alt={product.title}
+                    width={200}
+                    height={100}
                     className="w-full h-48 object-cover"
                   />
                 </div>

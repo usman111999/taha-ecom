@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import DashboardLayout from "@/components/DashboardLayout";
+import Image from "next/image";
 
 interface Product {
   _id: string;
@@ -100,22 +101,26 @@ export default function SellerProductDetail() {
         <div className="w-full max-w-6xl">
           <div className="flex flex-col md:flex-row gap-8">
             <div className="flex-1">
-              <img
-                src={mainImage}
-                alt={product?.title}
+              <Image
+                src={mainImage || ""}
+                alt={product?.title || ""}
+                width={400}
+                height={300}
                 className="w-full h-96 object-contain rounded-lg border mb-4 bg-zinc-100"
               />
               <div className="flex gap-2 overflow-x-auto">
                 {[
-                  product?.image_url,
-                  ...(product?.images || []).filter(
+                  product?.image_url || "",
+                  ...((product?.images || []).filter(
                     (img) => img !== product?.image_url
-                  ),
+                  ) as string[]),
                 ].map((img, i) => (
-                  <img
+                  <Image
                     key={i}
-                    src={img}
+                    src={img || ""}
                     alt={product?.title + " image " + (i + 1)}
+                    width={96}
+                    height={96}
                     className={`w-24 h-24 object-cover rounded border cursor-pointer transition-all duration-150 ${
                       mainImage === img ? "ring-2 ring-green-500" : ""
                     }`}

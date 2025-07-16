@@ -14,7 +14,6 @@ import {
   Wallet,
 } from "lucide-react";
 import DashboardLayout from "@/components/DashboardLayout";
-import { useSession } from "next-auth/react";
 
 interface DashboardStats {
   totalSellers: number;
@@ -35,7 +34,6 @@ export default function AdminDashboard() {
     withdrawalRequests: 0,
   });
   const [isLoading, setIsLoading] = useState(true);
-  const { data: session } = useSession();
 
   useEffect(() => {
     fetchDashboardStats();

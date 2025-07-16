@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -19,6 +20,7 @@ import {
   Truck,
 } from "lucide-react";
 import DashboardLayout from "@/components/DashboardLayout";
+import Image from "next/image";
 
 interface OrderDetails {
   _id: string;
@@ -41,11 +43,8 @@ interface OrderDetails {
   updatedAt: string;
 }
 
-export default function SellerOrderDetailsPage({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default function SellerOrderDetailsPage() {
+  const params = useParams() as { id?: string };
   const { data: session, status } = useSession();
   const router = useRouter();
   const [order, setOrder] = useState<OrderDetails | null>(null);
@@ -92,6 +91,23 @@ export default function SellerOrderDetailsPage({
     return address;
   };
 
+  const fetchOrderDetails = async () => {
+    try {
+      const response = await fetch(`/api/seller/orders/${params.id}`);
+      if (response.ok) {
+        const data = await response.json();
+        setOrder(data);
+      } else {
+        router.push("/seller/orders");
+      }
+    } catch (error) {
+      console.error("Error fetching order details:", error);
+      router.push("/seller/orders");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (status === "loading") return;
 
@@ -116,25 +132,10 @@ export default function SellerOrderDetailsPage({
       return;
     }
 
-    fetchOrderDetails();
-  }, [session, status, router, params.id]);
-
-  const fetchOrderDetails = async () => {
-    try {
-      const response = await fetch(`/api/seller/orders/${params.id}`);
-      if (response.ok) {
-        const data = await response.json();
-        setOrder(data);
-      } else {
-        router.push("/seller/orders");
-      }
-    } catch (error) {
-      console.error("Error fetching order details:", error);
-      router.push("/seller/orders");
-    } finally {
-      setIsLoading(false);
+    if ((params.id ?? "") !== "") {
+      fetchOrderDetails();
     }
-  };
+  }, [session, status, router, params.id]);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -239,10 +240,12 @@ export default function SellerOrderDetailsPage({
             </div>
             <div className="p-6">
               <div className="flex items-start space-x-4">
-                <img
+                <Image
                   src={order.productId.image}
                   alt={order.productId.title}
-                  className="w-20 h-20 rounded-lg object-cover"
+                  width={80}
+                  height={80}
+                  className="rounded-lg object-cover"
                 />
                 <div className="flex-1">
                   <h3 className="text-lg font-semibold text-foreground mb-2">

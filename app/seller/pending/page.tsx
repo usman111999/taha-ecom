@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useSession, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { Clock, CheckCircle, XCircle, LogOut, RefreshCw } from "lucide-react";
+import { Clock, LogOut, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
 import DashboardLayout from "@/components/DashboardLayout";
 
@@ -21,12 +21,19 @@ export default function SellerPendingPage() {
       return;
     }
 
-    if (session.user.role !== "seller") {
+    const user = session.user as {
+      role?: string;
+      verificationStatus?: string;
+      storeName?: string;
+      email?: string;
+    };
+
+    if (user?.role !== "seller") {
       router.push("/auth/signin?role=seller");
       return;
     }
 
-    if (session.user.verificationStatus === "verified") {
+    if (user?.verificationStatus === "verified") {
       router.push("/seller/dashboard");
       return;
     }
@@ -46,10 +53,10 @@ export default function SellerPendingPage() {
             `Account rejected: ${data.rejectionReason || "No reason provided"}`
           );
         } else {
-          toast.info("Your account is still pending verification");
+          toast.success("Your account is still pending verification");
         }
       }
-    } catch (error) {
+    } catch {
       toast.error("Failed to check status");
     } finally {
       setIsChecking(false);
@@ -84,7 +91,7 @@ export default function SellerPendingPage() {
 
             <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
               Thank you for registering! Your account is currently under review
-              by our admin team. We'll notify you once your verification is
+              by our admin team. We&apos;ll notify you once your verification is
               complete.
             </p>
 
@@ -114,7 +121,8 @@ export default function SellerPendingPage() {
                     Verification
                   </h3>
                   <p className="text-gray-600 text-sm">
-                    Once approved, you'll get access to your seller dashboard
+                    Once approved, you&apos;ll get access to your seller
+                    dashboard
                   </p>
                 </div>
 
@@ -163,8 +171,13 @@ export default function SellerPendingPage() {
             </div>
 
             <div className="mt-8 text-sm text-gray-500">
-              <p>Store: {session?.user.storeName}</p>
-              <p>Email: {session?.user.email}</p>
+              <p>
+                Store:{" "}
+                {(session?.user as { storeName?: string })?.storeName ?? "-"}
+              </p>
+              <p>
+                Email: {(session?.user as { email?: string })?.email ?? "-"}
+              </p>
             </div>
           </motion.div>
         </div>

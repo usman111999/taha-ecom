@@ -205,9 +205,9 @@ export default function Sidebar({
                 className={`sidebar-item flex items-center px-3 py-2 text-sm font-medium cursor-pointer ${
                   isActive(item.href) ||
                   (item.href.includes("/admin/chat") &&
-                    pathname.includes("/admin/chat")) ||
+                    pathname?.includes("/admin/chat")) ||
                   (item.href.includes("/seller/dashboard?tab=chat") &&
-                    pathname.includes("/seller/dashboard"))
+                    pathname?.includes("/seller/dashboard"))
                     ? "active"
                     : "text-muted-foreground hover:text-foreground"
                 }`}

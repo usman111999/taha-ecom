@@ -5,7 +5,7 @@ import SellerProduct from "@/models/SellerProduct";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSessionWithAuth();
@@ -17,7 +17,7 @@ export async function GET(
     await dbConnect();
 
     // Get the seller ID from the URL params
-    const sellerId = params.id;
+    const { id: sellerId } = await params;
 
     // Find all products that this seller has added to their store
     const sellerProducts = await SellerProduct.find({

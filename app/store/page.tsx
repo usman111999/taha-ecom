@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { ShoppingBag, Search, ShoppingCart, Heart } from "lucide-react";
+import Image from "next/image";
 
 interface Product {
   _id: string;
@@ -210,9 +211,11 @@ export default function Store() {
               className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow"
             >
               <div className="relative">
-                <img
+                <Image
                   src={product.image_url}
                   alt={product.title}
+                  width={300}
+                  height={200}
                   className="w-full h-48 object-cover"
                 />
                 {/* Wishlist, rating, etc. can be added here */}

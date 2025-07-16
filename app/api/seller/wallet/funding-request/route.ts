@@ -6,7 +6,9 @@ import User from "@/models/User";
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSessionWithAuth();
+    const session = (await getServerSessionWithAuth()) as {
+      user: { id: string };
+    };
 
     if (!checkSellerAuth(session)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -24,7 +26,9 @@ export async function POST(request: NextRequest) {
     await dbConnect();
 
     // Get seller details
-    const seller = await User.findById(session.user.id);
+    const seller = await User.findById(
+      (session as { user: { id: string } }).user.id
+    );
     if (!seller) {
       return NextResponse.json({ error: "Seller not found" }, { status: 404 });
     }
@@ -39,7 +43,7 @@ export async function POST(request: NextRequest) {
     const submittedPin = String(transactionPin).trim();
 
     console.log("Debug PIN verification (funding):", {
-      userId: session.user.id,
+      userId: (session as { user: { id: string } }).user.id,
       userFound: !!seller,
       storedPin: seller?.transactionPin,
       submittedPin: transactionPin,
@@ -62,7 +66,7 @@ export async function POST(request: NextRequest) {
 
     // Create funding request transaction
     const fundingRequest = new WalletTransaction({
-      sellerId: session.user.id,
+      sellerId: (session as { user: { id: string } }).user.id,
       type: "topup", // Temporarily use topup type
       amount: amount,
       status: "pending",
@@ -91,7 +95,9 @@ export async function POST(request: NextRequest) {
 
 export async function GET() {
   try {
-    const session = await getServerSessionWithAuth();
+    const session = (await getServerSessionWithAuth()) as {
+      user: { id: string };
+    };
 
     if (!checkSellerAuth(session)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -100,7 +106,7 @@ export async function GET() {
     await dbConnect();
 
     const fundingRequests = await WalletTransaction.find({
-      sellerId: session.user.id,
+      sellerId: (session as { user: { id: string } }).user.id,
       type: "funding_request",
     }).sort({ createdAt: -1 });
 

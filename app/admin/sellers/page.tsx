@@ -44,7 +44,7 @@ export default function AdminSellersPage() {
   useEffect(() => {
     if (status === "loading") return;
 
-    if (!session || (session.user as any)?.role !== "admin") {
+    if (!session || (session.user as { role?: string })?.role !== "admin") {
       router.push("/auth/signin?role=admin");
       return;
     }

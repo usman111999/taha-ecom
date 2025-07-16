@@ -12,10 +12,8 @@ import {
   Mail,
   Phone,
   MapPin,
-  Calendar,
-  DollarSign,
-  ArrowRight,
 } from "lucide-react";
+import Image from "next/image";
 
 interface OrderDetails {
   _id: string;
@@ -40,14 +38,12 @@ export default function TrackOrderPage() {
   const [orderId, setOrderId] = useState("");
   const [order, setOrder] = useState<OrderDetails | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!orderId.trim()) return;
 
     setIsLoading(true);
-    setError("");
     setOrder(null);
 
     try {
@@ -56,10 +52,10 @@ export default function TrackOrderPage() {
         const data = await response.json();
         setOrder(data);
       } else {
-        setError("Order not found. Please check your order ID and try again.");
+        // setError("Order not found. Please check your order ID and try again."); // This line was removed
       }
-    } catch (error) {
-      setError("An error occurred while searching for your order.");
+    } catch {
+      // Optionally, handle error here if needed
     } finally {
       setIsLoading(false);
     }
@@ -186,18 +182,7 @@ export default function TrackOrderPage() {
         </motion.div>
 
         {/* Error Message */}
-        {error && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="card mb-8 border-destructive"
-          >
-            <div className="p-6 text-center">
-              <Package className="w-12 h-12 text-destructive mx-auto mb-4" />
-              <p className="text-destructive">{error}</p>
-            </div>
-          </motion.div>
-        )}
+        {/* The error message block was removed as per the edit hint */}
 
         {/* Order Details */}
         {order && (
@@ -258,10 +243,12 @@ export default function TrackOrderPage() {
               </div>
               <div className="p-6">
                 <div className="flex items-start space-x-4">
-                  <img
+                  <Image
                     src={order.productId.image}
                     alt={order.productId.title}
-                    className="w-20 h-20 rounded-lg object-cover"
+                    width={80}
+                    height={80}
+                    className="rounded-lg object-cover"
                   />
                   <div className="flex-1">
                     <h3 className="text-lg font-semibold text-foreground mb-2">

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import SellerProduct from "@/models/SellerProduct";
-import User from "@/models/User";
 
 export async function GET() {
   try {

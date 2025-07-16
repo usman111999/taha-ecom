@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import {
   Wallet,
   TrendingUp,
-  TrendingDown,
   DollarSign,
   CreditCard,
   ArrowUpRight,
@@ -16,7 +15,6 @@ import {
   Clock,
   CheckCircle,
   XCircle,
-  Download,
   Plus,
   Send,
   AlertCircle,
@@ -109,17 +107,27 @@ export default function SellerWalletPage() {
   useEffect(() => {
     if (status === "loading") return;
 
-    if (!session || (session.user as any)?.role !== "seller") {
+    if (
+      !session ||
+      (session.user as { role?: string; verificationStatus?: string })?.role !==
+        "seller"
+    ) {
       router.push("/auth/signin?role=seller");
       return;
     }
 
-    if ((session.user as any)?.verificationStatus === "pending") {
+    if (
+      (session.user as { verificationStatus?: string })?.verificationStatus ===
+      "pending"
+    ) {
       router.push("/seller/pending");
       return;
     }
 
-    if ((session.user as any)?.verificationStatus === "rejected") {
+    if (
+      (session.user as { verificationStatus?: string })?.verificationStatus ===
+      "rejected"
+    ) {
       router.push("/seller/rejected");
       return;
     }
@@ -210,7 +218,7 @@ export default function SellerWalletPage() {
         toast.error(error.error || "Failed to submit request");
       }
     } catch (error) {
-      toast.error("An error occurred");
+      toast.error((error as Error)?.message || "An error occurred");
     } finally {
       setIsSubmitting(false);
     }
@@ -305,7 +313,7 @@ export default function SellerWalletPage() {
         const error = await response.json();
         toast.error(error.error || "Failed to submit withdrawal request");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred");
     } finally {
       setIsSubmitting(false);
@@ -671,7 +679,7 @@ export default function SellerWalletPage() {
               </div>
             ) : (
               <div className="space-y-4">
-                {transactions.map((transaction) => (
+                {transactions.map((transaction: Transaction) => (
                   <div
                     key={transaction._id}
                     className="flex items-center justify-between p-4 bg-sidebar-hover rounded-lg"
@@ -685,21 +693,9 @@ export default function SellerWalletPage() {
                         }`}
                       >
                         {transaction.type === "credit" ? (
-                          <ArrowUpRight
-                            className={`w-5 h-5 ${
-                              transaction.type === "credit"
-                                ? "text-success"
-                                : "text-destructive"
-                            }`}
-                          />
+                          <ArrowUpRight className="w-5 h-5 text-success" />
                         ) : (
-                          <ArrowDownRight
-                            className={`w-5 h-5 ${
-                              transaction.type === "credit"
-                                ? "text-success"
-                                : "text-destructive"
-                            }`}
-                          />
+                          <ArrowDownRight className="w-5 h-5 text-destructive" />
                         )}
                       </div>
                       <div>

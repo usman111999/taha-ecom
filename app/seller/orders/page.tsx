@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import DashboardLayout from "@/components/DashboardLayout";
 import toast from "react-hot-toast";
+import Image from "next/image";
 
 interface Order {
   _id: string;
@@ -581,9 +582,11 @@ export default function SellerOrdersPage() {
                   >
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
-                        <img
+                        <Image
                           src={order.productId.image}
                           alt={order.productId.title}
+                          width={40}
+                          height={40}
                           className="w-10 h-10 rounded-lg object-cover mr-3"
                         />
                         <div>

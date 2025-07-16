@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import DashboardLayout from "@/components/DashboardLayout";
+import Image from "next/image";
 
 interface WalletRequest {
   _id: string;
@@ -989,10 +990,11 @@ export default function AdminWalletPage() {
                   <label className="block text-sm font-medium text-foreground mb-1">
                     Proof Image
                   </label>
-                  <img
+                  <Image
                     src={selectedRequest.proofImage}
                     alt="Proof"
-                    className="w-full rounded-lg border border-border"
+                    width={500}
+                    height={500}
                   />
                 </div>
               )}

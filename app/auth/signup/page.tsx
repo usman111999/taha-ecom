@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2, Upload, ShoppingBag } from "lucide-react";
 import toast from "react-hot-toast";
+import Image from "next/image";
 
 export default function SignUpPage() {
   const [formData, setFormData] = useState({
@@ -78,7 +79,9 @@ export default function SignUpPage() {
         toast.error(data.message || "Registration failed");
       }
     } catch (error) {
-      toast.error("An error occurred during registration");
+      toast.error(
+        (error as Error)?.message || "An error occurred during registration"
+      );
     } finally {
       setIsLoading(false);
     }
@@ -259,10 +262,12 @@ export default function SignUpPage() {
                   >
                     {previewUrl ? (
                       <div className="relative w-full h-full">
-                        <img
+                        <Image
                           src={previewUrl}
                           alt="ID Preview"
-                          className="w-full h-full object-cover rounded-lg"
+                          layout="fill"
+                          objectFit="cover"
+                          className="rounded-lg"
                         />
                         <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity rounded-lg">
                           <Upload className="w-6 h-6 text-white" />
