@@ -176,7 +176,7 @@ function SellerDashboard() {
     },
   ];
 
-  if (status === "loading" || isLoading) {
+  if (isLoading) {
     return (
       <DashboardLayout requiredRole="seller" title="Dashboard">
         <div className="flex items-center justify-center h-64">
