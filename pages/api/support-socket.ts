@@ -30,6 +30,7 @@ const SocketHandler = (req: NextApiRequest, res: NextApiResponseServerIO) => {
         origin: "*",
         methods: ["GET", "POST"],
       },
+      transports: ["websocket", "polling"],
     });
 
     res.socket.server.io = io;
@@ -40,9 +41,11 @@ const SocketHandler = (req: NextApiRequest, res: NextApiResponseServerIO) => {
       socket.on("join", ({ userId, role }) => {
         console.log("Client joining:", { userId, role });
         if (role === "seller") {
+          // Join seller-specific room
           socket.join(`seller-${userId}`);
           console.log(`Seller ${userId} joined room: seller-${userId}`);
         } else if (role === "admin") {
+          // Join admin room
           socket.join("admin");
           console.log("Admin joined admin room");
         }
@@ -54,28 +57,68 @@ const SocketHandler = (req: NextApiRequest, res: NextApiResponseServerIO) => {
           console.error("Received support-message with empty senderId", msg);
           return;
         }
+
         try {
           await dbConnect();
-          await SupportMessage.create({
+          const savedMessage = await SupportMessage.create({
             senderId: msg.senderId,
             senderRole: msg.senderRole,
             receiverId: msg.receiverId,
             message: msg.message,
             createdAt: msg.createdAt || new Date(),
+            seenByAdmin: msg.senderRole === "admin" ? true : false, // Admin messages are seen immediately
           });
-          console.log("Message saved to database");
+          console.log("Message saved to database:", savedMessage._id);
         } catch (err) {
           console.error("Failed to save support message:", err);
+          return; // Don't broadcast if save failed
         }
 
         if (msg.senderRole === "seller") {
-          // Send to admin room, but exclude the sender
+          // Send to admin room - admin will filter based on receiverId
           socket.to("admin").emit("support-message", msg);
           console.log("Message sent to admin room");
         } else if (msg.senderRole === "admin") {
-          // Send to seller room, but exclude the sender
-          socket.to(`seller-${msg.receiverId}`).emit("support-message", msg);
-          console.log(`Message sent to seller room: seller-${msg.receiverId}`);
+          // Send to specific seller room
+          const targetSellerId = msg.receiverId;
+          if (targetSellerId) {
+            socket.to(`seller-${targetSellerId}`).emit("support-message", msg);
+            console.log(
+              `Message sent to seller room: seller-${targetSellerId}`
+            );
+          } else {
+            console.error("Admin message missing receiverId:", msg);
+          }
+        }
+      });
+
+      // Handle marking messages as seen
+      socket.on("mark-messages-seen", async ({ sellerId }) => {
+        console.log("Marking messages as seen for seller:", sellerId);
+        if (!sellerId) {
+          console.error("Missing sellerId in mark-messages-seen");
+          return;
+        }
+
+        try {
+          await dbConnect();
+          const result = await SupportMessage.updateMany(
+            {
+              senderId: sellerId,
+              senderRole: "seller",
+              seenByAdmin: { $ne: true },
+            },
+            {
+              $set: { seenByAdmin: true },
+            }
+          );
+          console.log(
+            `Messages marked as seen for seller ${sellerId}:`,
+            result.modifiedCount,
+            "messages updated"
+          );
+        } catch (err) {
+          console.error("Failed to mark messages as seen:", err);
         }
       });
 

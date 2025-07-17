@@ -10,7 +10,7 @@ export default function SellerChatPage() {
   const userId = (session?.user as any)?.id || "";
 
   return (
-    <DashboardLayout requiredRole="seller" title="Support Chat">
+    <DashboardLayout requiredRole="seller" title="Support Chat" noPadding>
       <div className="w-full h-full">
         <ChatSupport userId={userId} role="seller" />
       </div>

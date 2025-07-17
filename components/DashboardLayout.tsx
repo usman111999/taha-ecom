@@ -12,6 +12,7 @@ interface DashboardLayoutProps {
   requiredRole: "admin" | "seller";
   title?: string;
   sidebarProps?: Partial<SidebarProps>;
+  noPadding?: boolean; // For chat pages that need full width
 }
 
 interface ExtendedUser {
@@ -27,6 +28,7 @@ export default function DashboardLayout({
   requiredRole,
   title,
   sidebarProps = {},
+  noPadding = false,
 }: DashboardLayoutProps) {
   const { data: session, status } = useSession();
   const router = useRouter();
@@ -84,14 +86,14 @@ export default function DashboardLayout({
         {...sidebarProps}
       />
 
-      <div className="ml-64 min-h-screen">
+      <div className={`ml-64 ${noPadding ? "h-screen" : "min-h-screen"}`}>
         <motion.main
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
-          className="p-6"
+          className={`${noPadding ? "h-full" : "p-6"}`}
         >
-          {title && (
+          {title && !noPadding && (
             <motion.div
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}

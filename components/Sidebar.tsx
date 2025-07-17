@@ -19,7 +19,7 @@ import {
   Settings,
   Headphones,
 } from "lucide-react";
-import { signOut } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 
 interface SidebarProps {
   userRole: "admin" | "seller";
@@ -34,6 +34,7 @@ interface NavItem {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   subItems?: { label: string; href: string }[];
+  showBadge?: boolean;
 }
 
 export default function Sidebar({
@@ -42,7 +43,12 @@ export default function Sidebar({
   storeName,
 }: SidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [totalUnseenCount, setTotalUnseenCount] = useState(0);
   const pathname = usePathname();
+  const { data: session } = useSession();
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const userId = (session?.user as any)?.id || "";
 
   // Check if animation has already played in this session
   const hasAnimatedBefore =
@@ -60,6 +66,35 @@ export default function Sidebar({
       return () => clearTimeout(timer);
     }
   }, [shouldAnimate]);
+
+  // Fetch total unseen messages count
+  useEffect(() => {
+    if (!userId) return;
+
+    const fetchTotalUnseenCount = async () => {
+      try {
+        const endpoint =
+          userRole === "admin"
+            ? `/api/admin/total-unseen-messages?adminId=${userId}`
+            : "/api/seller/total-unseen-messages";
+
+        const response = await fetch(endpoint);
+        if (response.ok) {
+          const data = await response.json();
+          setTotalUnseenCount(data.totalUnseenCount || 0);
+        }
+      } catch (error) {
+        console.error("Failed to fetch total unseen count:", error);
+      }
+    };
+
+    fetchTotalUnseenCount();
+
+    // Poll for updates every 30 seconds
+    const interval = setInterval(fetchTotalUnseenCount, 30000);
+
+    return () => clearInterval(interval);
+  }, [userId, userRole]);
 
   const adminNavItems: NavItem[] = [
     {
@@ -139,17 +174,19 @@ export default function Sidebar({
 
   const navItems = userRole === "admin" ? adminNavItems : sellerNavItems;
 
-  // Add Support Chat to navItems
+  // Add Support Chat to navItems with badge
   const fullNavItems = [
     ...navItems,
     {
       label: "Support Chat",
       href: userRole === "admin" ? "/admin/chat" : "/seller/chat",
       icon: Headphones,
+      showBadge: true,
     },
   ];
 
   const isActive = (href: string) => pathname === href;
+  const isOnChatPage = pathname?.includes("/chat");
 
   const handleSignOut = async () => {
     await signOut({ callbackUrl: "/" });
@@ -202,7 +239,7 @@ export default function Sidebar({
             <div key={item.label}>
               <Link
                 href={item.href}
-                className={`sidebar-item flex items-center px-3 py-2 text-sm font-medium cursor-pointer ${
+                className={`sidebar-item flex items-center px-3 py-2 text-sm font-medium cursor-pointer relative ${
                   isActive(item.href) ||
                   (item.href.includes("/admin/chat") &&
                     pathname?.includes("/admin/chat")) ||
@@ -212,15 +249,31 @@ export default function Sidebar({
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <item.icon className="w-5 h-5 mr-3 flex-shrink-0" />
+                <div className="relative">
+                  <item.icon className="w-5 h-5 mr-3 flex-shrink-0" />
+                  {/* Badge for Support Chat when not on chat page */}
+                  {item.showBadge && totalUnseenCount > 0 && !isOnChatPage && (
+                    <span className="absolute -top-2 -right-2 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white bg-red-500 rounded-full min-w-[18px] h-[18px]">
+                      {totalUnseenCount > 99 ? "99+" : totalUnseenCount}
+                    </span>
+                  )}
+                </div>
                 {!isCollapsed && (
-                  <motion.span
+                  <motion.div
                     initial={shouldAnimate ? { opacity: 0 } : { opacity: 1 }}
                     animate={{ opacity: 1 }}
-                    className="flex-1"
+                    className="flex-1 flex items-center justify-between"
                   >
-                    {item.label}
-                  </motion.span>
+                    <span>{item.label}</span>
+                    {/* Badge for collapsed sidebar */}
+                    {item.showBadge &&
+                      totalUnseenCount > 0 &&
+                      !isOnChatPage && (
+                        <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white bg-red-500 rounded-full min-w-[18px] h-[18px]">
+                          {totalUnseenCount > 99 ? "99+" : totalUnseenCount}
+                        </span>
+                      )}
+                  </motion.div>
                 )}
               </Link>
             </div>

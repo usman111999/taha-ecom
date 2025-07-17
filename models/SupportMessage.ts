@@ -6,6 +6,7 @@ export interface ISupportMessage extends Document {
   receiverId: string;
   message: string;
   createdAt: Date;
+  seenByAdmin?: boolean;
 }
 
 const SupportMessageSchema = new Schema<ISupportMessage>({
@@ -14,6 +15,7 @@ const SupportMessageSchema = new Schema<ISupportMessage>({
   receiverId: { type: String, required: true },
   message: { type: String, required: true },
   createdAt: { type: Date, default: Date.now },
+  seenByAdmin: { type: Boolean, default: false },
 });
 
 export default models.SupportMessage ||
