@@ -28,27 +28,80 @@ export default function ChatSupport({
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const s = io("/api/support-socket", {
-      path: "/api/support-socket",
-      transports: ["websocket"],
+    let s: Socket | null = null;
+    // First, initialize the socket server by making a GET request
+    fetch("/api/support-socket").then(() => {
+      // Always use the options object, never a string!
+      s = io({
+        path: "/api/support-socket",
+        transports: ["websocket", "polling"],
+        timeout: 20000,
+        forceNew: true,
+      });
+      setSocket(s);
+
+      s.on("connect", () => {
+        console.log("Connected to socket server");
+        s!.emit("join", { userId, role });
+      });
+
+      s.on("support-message", (msg: Message) => {
+        console.log("Received message:", msg);
+        setMessages((prev) => {
+          // Check if message already exists to prevent duplicates
+          const messageExists = prev.some(
+            (existingMsg) =>
+              existingMsg.senderId === msg.senderId &&
+              existingMsg.message === msg.message &&
+              existingMsg.createdAt === msg.createdAt
+          );
+
+          if (messageExists) {
+            console.log("Message already exists, skipping duplicate");
+            return prev;
+          }
+
+          return [...prev, msg];
+        });
+      });
+
+      s.on("connect_error", (error) => {
+        console.error("Socket connection error:", error);
+      });
+
+      s.on("disconnect", () => {
+        console.log("Disconnected from socket server");
+      });
     });
-    setSocket(s);
-    s.emit("join", { userId, role });
-    s.on("support-message", (msg: Message) => {
-      setMessages((prev) => [...prev, msg]);
-    });
+
     return () => {
-      s.disconnect();
+      if (s) s.disconnect();
     };
   }, [userId, role]);
 
   useEffect(() => {
     const sellerIdToFetch = role === "seller" ? userId : receiverId;
     if (!sellerIdToFetch) return;
+
+    console.log(
+      `Loading chat history for ${role} with sellerId: ${sellerIdToFetch}`
+    );
+
+    // Load chat history
     fetch(`/api/support-messages/history?sellerId=${sellerIdToFetch}`)
       .then((res) => res.json())
       .then((data) => {
-        setMessages(data || []);
+        console.log(`Loaded ${data?.length || 0} messages:`, data);
+        // Sort messages by creation time to ensure proper order
+        const sortedMessages = (data || []).sort(
+          (a: Message, b: Message) =>
+            new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+        );
+        console.log(`Sorted ${sortedMessages.length} messages`);
+        setMessages(sortedMessages);
+      })
+      .catch((error) => {
+        console.error("Failed to load chat history:", error);
       });
   }, [userId, role, receiverId]);
 
@@ -75,6 +128,7 @@ export default function ChatSupport({
     };
     console.log("Emitting support-message", msg);
     socket.emit("support-message", msg);
+    // Add to local state immediately since sender won't receive it back
     setMessages((prev) => [...prev, msg]);
     setInput("");
   };
@@ -90,7 +144,7 @@ export default function ChatSupport({
         )}
         {messages.map((msg, idx) => (
           <div
-            key={idx}
+            key={`${msg.senderId}-${msg.createdAt}-${idx}`}
             className={`flex ${
               msg.senderId === userId ? "justify-end" : "justify-start"
             }`}

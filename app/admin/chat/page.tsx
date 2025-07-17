@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
 import ChatSupport from "@/components/ChatSupport";
 import DashboardLayout from "@/components/DashboardLayout";
 
@@ -11,9 +12,12 @@ interface Seller {
 }
 
 export default function AdminChatPage() {
+  const { data: session } = useSession();
   const [sessions, setSessions] = useState<Seller[]>([]);
   const [selectedSeller, setSelectedSeller] = useState<Seller | null>(null);
   const [loading, setLoading] = useState(true);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const adminId = (session?.user as any)?.id || "admin";
 
   useEffect(() => {
     fetch("/api/support-messages/sessions")
@@ -64,7 +68,7 @@ export default function AdminChatPage() {
           {selectedSeller ? (
             <div className="w-full max-w-2xl h-full flex flex-col justify-center">
               <ChatSupport
-                userId="admin"
+                userId={adminId}
                 role="admin"
                 receiverId={selectedSeller._id}
               />

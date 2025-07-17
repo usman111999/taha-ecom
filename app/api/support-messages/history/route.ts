@@ -10,14 +10,21 @@ export async function GET(request: NextRequest) {
   }
   try {
     await dbConnect();
+
+    // Find all messages for this seller (both sent and received)
     const messages = await SupportMessage.find({
       $or: [
-        { senderId: sellerId, receiverId: "admin" },
-        { senderId: "admin", receiverId: sellerId },
+        // Seller's messages to admin
+        { senderId: sellerId, senderRole: "seller", receiverId: "admin" },
+        // Admin's messages to this seller
+        { senderRole: "admin", receiverId: sellerId },
       ],
     }).sort({ createdAt: 1 });
+
+    console.log(`Found ${messages.length} messages for seller ${sellerId}`);
     return NextResponse.json(messages);
-  } catch {
+  } catch (error) {
+    console.error("Failed to fetch chat history:", error);
     return NextResponse.json(
       { error: "Failed to fetch chat history" },
       { status: 500 }
