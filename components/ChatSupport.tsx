@@ -1,256 +1,262 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
-import { io, Socket } from "socket.io-client";
+import { useState, useEffect, useRef } from "react";
+import { useSession } from "next-auth/react";
+import { Upload, X, ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
+import { validateImageFile } from "@/lib/image-utils";
 
 interface Message {
+  _id: string;
   senderId: string;
   senderRole: string;
   receiverId: string;
   message: string;
+  image?: string; // Base64 encoded image
   createdAt: string;
 }
 
 interface ChatSupportProps {
-  userId: string;
-  role: "seller" | "admin";
-  receiverId?: string; // For admin, the sellerId to chat with
-  onMessagesSeen?: () => void; // Callback when messages are marked as seen
+  receiverId?: string; // For admin to specify which seller to chat with
 }
 
-export default function ChatSupport({
-  userId,
-  role,
-  receiverId,
-  onMessagesSeen,
-}: ChatSupportProps) {
+interface ExtendedUser {
+  id: string;
+  role: string;
+  name?: string | null;
+  email?: string | null;
+  image?: string | null;
+}
+
+export default function ChatSupport({ receiverId }: ChatSupportProps) {
+  const { data: session } = useSession();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
-  const [socket, setSocket] = useState<Socket | null>(null);
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [imageModal, setImageModal] = useState<{
+    isOpen: boolean;
+    imageUrl: string | null;
+  }>({
+    isOpen: false,
+    imageUrl: null,
+  });
+  const [imageZoom, setImageZoom] = useState(1);
+  const [imageRotation, setImageRotation] = useState(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const hasMarkedAsSeen = useRef(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const userId = (session?.user as ExtendedUser)?.id;
+  const role = (session?.user as ExtendedUser)?.role;
 
   useEffect(() => {
-    let s: Socket | null = null;
+    if (userId && role) {
+      fetchMessages();
+      // Poll for new messages every 3 seconds
+      const interval = setInterval(fetchMessages, 3000);
+      return () => clearInterval(interval);
+    }
+  }, [userId, role, receiverId]);
 
-    const initializeSocket = async () => {
-      try {
-        // First, initialize the socket server by making a GET request
-        await fetch("/api/support-socket");
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
 
-        // Always use the options object, never a string!
-        s = io({
-          path: "/api/support-socket",
-          transports: ["websocket", "polling"],
-          timeout: 20000,
-          forceNew: true,
-        });
-        setSocket(s);
+  const fetchMessages = async () => {
+    if (!userId || !role) return;
 
-        s.on("connect", () => {
-          console.log("Connected to socket server");
-          s!.emit("join", { userId, role });
+    try {
+      const sellerId = role === "seller" ? userId : receiverId;
+      if (!sellerId) return;
 
-          // Mark messages as seen if admin is viewing this chat and socket is now connected
-          if (role === "admin" && receiverId && !hasMarkedAsSeen.current) {
-            s!.emit("mark-messages-seen", { sellerId: receiverId });
-            hasMarkedAsSeen.current = true;
-            onMessagesSeen?.();
-          }
-        });
+      const response = await fetch(`/api/chat?sellerId=${sellerId}`);
+      if (response.ok) {
+        const data = await response.json();
+        setMessages(data);
+        console.log(`Loaded ${data.length} messages for seller ${sellerId}`);
+      }
+    } catch (error) {
+      console.error("Error fetching messages:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-        s.on("support-message", (msg: Message) => {
-          console.log("Received message:", msg);
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
 
-          // Filter messages based on the current chat context
-          const shouldShowMessage = (() => {
-            if (role === "seller") {
-              // For sellers, show messages where they are sender or receiver (admin)
-              return (
-                msg.senderId === userId ||
-                (msg.senderRole === "admin" && msg.receiverId === userId)
-              );
-            } else if (role === "admin") {
-              // For admin, show messages only for the currently selected seller
-              if (!receiverId) return false;
-              return (
-                (msg.senderId === receiverId && msg.senderRole === "seller") ||
-                (msg.senderRole === "admin" && msg.receiverId === receiverId)
-              );
-            }
-            return false;
-          })();
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const validation = validateImageFile(file);
+      if (!validation.valid) {
+        alert(validation.error);
+        return;
+      }
 
-          if (!shouldShowMessage) {
-            console.log(
-              "Message filtered out - not for current chat context:",
-              {
-                msg,
-                currentUserId: userId,
-                currentRole: role,
-                currentReceiverId: receiverId,
-              }
-            );
-            return;
-          }
+      setSelectedImage(file);
+      const url = URL.createObjectURL(file);
+      setImagePreview(url);
+    }
+  };
 
-          // Mark message as seen if admin is currently viewing this chat
-          if (
-            role === "admin" &&
-            msg.senderRole === "seller" &&
-            msg.senderId === receiverId &&
-            socket &&
-            !hasMarkedAsSeen.current
-          ) {
-            socket.emit("mark-messages-seen", { sellerId: msg.senderId });
-            hasMarkedAsSeen.current = true;
-            // Notify parent component that messages were marked as seen
-            onMessagesSeen?.();
-          }
+  const removeSelectedImage = () => {
+    setSelectedImage(null);
+    if (imagePreview) {
+      URL.revokeObjectURL(imagePreview);
+      setImagePreview(null);
+    }
+  };
 
-          // Mark admin message as seen if seller is currently viewing this chat
-          if (
-            role === "seller" &&
-            msg.senderRole === "admin" &&
-            msg.receiverId === userId &&
-            socket &&
-            !hasMarkedAsSeen.current
-          ) {
-            socket.emit("mark-messages-seen-by-seller", { sellerId: userId });
-            hasMarkedAsSeen.current = true;
-            // Notify parent component that messages were marked as seen
-            onMessagesSeen?.();
-          }
+  const openImageModal = (imageUrl: string) => {
+    setImageModal({ isOpen: true, imageUrl });
+    setImageZoom(1);
+    setImageRotation(0);
+  };
 
-          setMessages((prev) => {
-            // Check if message already exists to prevent duplicates
-            const messageExists = prev.some(
-              (existingMsg) =>
-                existingMsg.senderId === msg.senderId &&
-                existingMsg.message === msg.message &&
-                existingMsg.createdAt === msg.createdAt
-            );
+  const closeImageModal = () => {
+    setImageModal({ isOpen: false, imageUrl: null });
+    setImageZoom(1);
+    setImageRotation(0);
+  };
 
-            if (messageExists) {
-              console.log("Message already exists, skipping duplicate");
-              return prev;
-            }
+  const handleZoomIn = () => {
+    setImageZoom((prev) => Math.min(prev + 0.25, 4));
+  };
 
-            return [...prev, msg];
-          });
-        });
+  const handleZoomOut = () => {
+    setImageZoom((prev) => Math.max(prev - 0.25, 0.25));
+  };
 
-        s.on("connect_error", (error) => {
-          console.error("Socket connection error:", error);
-        });
+  const handleResetZoom = () => {
+    setImageZoom(1);
+    setImageRotation(0);
+  };
 
-        s.on("disconnect", () => {
-          console.log("Disconnected from socket server");
-        });
-      } catch (error) {
-        console.error("Failed to initialize socket:", error);
+  const handleRotate = () => {
+    setImageRotation((prev) => (prev + 90) % 360);
+  };
+
+  // Keyboard shortcuts for modal
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!imageModal.isOpen) return;
+
+      switch (e.key) {
+        case "Escape":
+          closeImageModal();
+          break;
+        case "+":
+        case "=":
+          e.preventDefault();
+          handleZoomIn();
+          break;
+        case "-":
+          e.preventDefault();
+          handleZoomOut();
+          break;
+        case "0":
+          e.preventDefault();
+          handleResetZoom();
+          break;
+        case "r":
+          e.preventDefault();
+          handleRotate();
+          break;
       }
     };
 
-    initializeSocket();
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [imageModal.isOpen]);
 
-    return () => {
-      if (s) s.disconnect();
-    };
-  }, [userId, role, receiverId, onMessagesSeen]);
+  const sendMessage = async () => {
+    if (!input.trim() && !selectedImage) return;
+    if (!userId || !role) {
+      console.error("User not authenticated");
+      return;
+    }
 
-  // Reset hasMarkedAsSeen when receiverId changes
-  useEffect(() => {
-    hasMarkedAsSeen.current = false;
-  }, [receiverId]);
+    setIsUploading(true);
 
-  useEffect(() => {
-    const sellerIdToFetch = role === "seller" ? userId : receiverId;
-    if (!sellerIdToFetch) return;
+    try {
+      let imageBase64: string | undefined;
 
-    console.log(
-      `Loading chat history for ${role} with sellerId: ${sellerIdToFetch}`
-    );
+      if (selectedImage) {
+        // Convert image to base64
+        const reader = new FileReader();
+        const imagePromise = new Promise<string>((resolve, reject) => {
+          reader.onload = (e) => {
+            const base64 = e.target?.result as string;
+            resolve(base64);
+          };
+          reader.onerror = () => reject(new Error("Failed to read image file"));
+        });
+        reader.readAsDataURL(selectedImage);
+        imageBase64 = await imagePromise;
+        console.log("Image converted to base64, length:", imageBase64.length);
+      }
 
-    // Load chat history
-    fetch(`/api/support-messages/history?sellerId=${sellerIdToFetch}`)
-      .then((res) => res.json())
-      .then((data) => {
-        console.log(`Loaded ${data?.length || 0} messages:`, data);
-        // Sort messages by creation time to ensure proper order
-        const sortedMessages = (data || []).sort(
-          (a: Message, b: Message) =>
-            new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-        );
-        console.log(`Sorted ${sortedMessages.length} messages`);
-        setMessages(sortedMessages);
+      const messageData = {
+        senderId: userId,
+        senderRole: role,
+        receiverId: role === "admin" && receiverId ? receiverId : "admin",
+        message: input.trim() || (imageBase64 ? "[Image]" : ""),
+        image: imageBase64,
+      };
 
-        // Mark messages as seen if admin is viewing this chat
-        if (
-          role === "admin" &&
-          socket &&
-          receiverId &&
-          !hasMarkedAsSeen.current
-        ) {
-          socket.emit("mark-messages-seen", { sellerId: receiverId });
-          hasMarkedAsSeen.current = true;
-          // Notify parent component that messages were marked as seen
-          onMessagesSeen?.();
-        }
-
-        // Mark admin messages as seen if seller is viewing this chat
-        if (role === "seller" && socket && userId && !hasMarkedAsSeen.current) {
-          socket.emit("mark-messages-seen-by-seller", { sellerId: userId });
-          hasMarkedAsSeen.current = true;
-          // Notify parent component that messages were marked as seen
-          onMessagesSeen?.();
-        }
-      })
-      .catch((error) => {
-        console.error("Failed to load chat history:", error);
+      console.log("Sending message:", {
+        ...messageData,
+        image: imageBase64
+          ? `[BASE64_IMAGE_${imageBase64.length}_chars]`
+          : undefined,
       });
-  }, [userId, role, receiverId, socket, onMessagesSeen]);
 
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(messageData),
+      });
 
-  const sendMessage = () => {
-    if (!input.trim()) return;
-    if (!socket) {
-      console.warn("Socket not ready");
-      return;
+      if (response.ok) {
+        const result = await response.json();
+        console.log("Message sent successfully:", result.messageId);
+
+        // Add to local state immediately
+        setMessages((prev) => [...prev, result.message]);
+        setInput("");
+        removeSelectedImage();
+      } else {
+        console.error("Failed to send message");
+        alert("Failed to send message. Please try again.");
+      }
+    } catch (error) {
+      console.error("Error sending message:", error);
+      alert("Failed to send message. Please try again.");
+    } finally {
+      setIsUploading(false);
     }
-    if (!userId) {
-      console.error("UserId is empty! Cannot send message.");
-      return;
-    }
-    const msg: Message = {
-      senderId: userId,
-      senderRole: role,
-      receiverId: role === "admin" && receiverId ? receiverId : "admin",
-      message: input,
-      createdAt: new Date().toISOString(),
-    };
-    console.log("Emitting support-message", msg);
-    socket.emit("support-message", msg);
-    // Add to local state immediately since sender won't receive it back
-    setMessages((prev) => [...prev, msg]);
-    setInput("");
   };
 
-  return (
-    <div className="flex flex-col w-full h-full overflow-hidden">
-      <div className="flex-shrink-0 px-4 py-2 border-b border-gray-800 bg-gray-800 font-semibold text-gray-100">
-        Support Chat
+  if (isLoading) {
+    return (
+      <div className="flex-1 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
       </div>
-      <div className="flex-1 overflow-y-auto px-4 py-2 space-y-2 bg-gray-900 min-h-0">
-        {messages.length === 0 && (
-          <div className="text-center text-gray-500">No messages yet.</div>
-        )}
-        {messages.map((msg, idx) => (
+    );
+  }
+
+  return (
+    <div className="flex flex-col h-full bg-gray-900">
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        {messages.map((msg) => (
           <div
-            key={`${msg.senderId}-${msg.createdAt}-${idx}`}
+            key={msg._id}
             className={`flex ${
               msg.senderId === userId ? "justify-end" : "justify-start"
             }`}
@@ -258,11 +264,23 @@ export default function ChatSupport({
             <div
               className={`rounded-lg px-3 py-2 max-w-md break-words shadow text-sm ${
                 msg.senderId === userId
-                  ? "bg-primary text-white"
+                  ? "bg-blue-600 text-white"
                   : "bg-gray-800 text-gray-200"
               }`}
             >
-              {msg.message}
+              {msg.image && (
+                <div className="mb-2">
+                  <img
+                    src={msg.image}
+                    alt="Chat image"
+                    className="max-w-full max-h-64 rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
+                    onClick={() => openImageModal(msg.image!)}
+                  />
+                </div>
+              )}
+              {msg.message && msg.message !== "[Image]" && (
+                <div className="break-words">{msg.message}</div>
+              )}
               <div className="text-[10px] text-right text-gray-400 mt-1">
                 {msg.senderRole === role ? "You" : msg.senderRole} ·{" "}
                 {new Date(msg.createdAt).toLocaleTimeString()}
@@ -272,7 +290,26 @@ export default function ChatSupport({
         ))}
         <div ref={messagesEndRef} />
       </div>
+
+      {/* Input */}
       <div className="flex-shrink-0 p-4 border-t border-gray-800 bg-gray-800">
+        {/* Image Preview */}
+        {imagePreview && (
+          <div className="mb-3 relative inline-block">
+            <img
+              src={imagePreview}
+              alt="Preview"
+              className="max-h-20 max-w-32 rounded-lg"
+            />
+            <button
+              onClick={removeSelectedImage}
+              className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
         <div className="flex space-x-2">
           <input
             type="text"
@@ -281,15 +318,109 @@ export default function ChatSupport({
             onKeyPress={(e) => e.key === "Enter" && sendMessage()}
             placeholder="Type your message..."
             className="flex-1 px-3 py-2 bg-gray-700 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            disabled={isUploading}
           />
+
+          {/* Image Upload Button */}
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isUploading}
+            className="px-3 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500 disabled:opacity-50"
+            title="Attach image"
+          >
+            <Upload className="w-4 h-4" />
+          </button>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleImageSelect}
+            className="hidden"
+          />
+
           <button
             onClick={sendMessage}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            disabled={isUploading || (!input.trim() && !selectedImage)}
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
           >
-            Send
+            {isUploading ? "Sending..." : "Send"}
           </button>
         </div>
       </div>
+
+      {/* Image Modal */}
+      {imageModal.isOpen && imageModal.imageUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm"
+          onClick={closeImageModal}
+        >
+          <div
+            className="relative max-w-6xl max-h-[95vh] bg-gray-900 rounded-lg shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between p-4 bg-gray-800 border-b border-gray-700">
+              <h3 className="text-white font-medium">Image Preview</h3>
+              <div className="flex items-center space-x-2">
+                {/* Zoom Controls */}
+                <button
+                  onClick={handleZoomOut}
+                  className="p-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition-colors"
+                  title="Zoom Out"
+                >
+                  <ZoomOut className="w-4 h-4" />
+                </button>
+                <span className="text-white text-sm min-w-[60px] text-center">
+                  {Math.round(imageZoom * 100)}%
+                </span>
+                <button
+                  onClick={handleZoomIn}
+                  className="p-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition-colors"
+                  title="Zoom In"
+                >
+                  <ZoomIn className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={handleResetZoom}
+                  className="p-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition-colors"
+                  title="Reset (0)"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={handleRotate}
+                  className="p-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition-colors"
+                  title="Rotate (R)"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={closeImageModal}
+                  className="p-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                  title="Close"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Image Container */}
+            <div className="flex-1 overflow-auto p-4">
+              <div className="flex items-center justify-center min-h-[400px]">
+                <img
+                  src={imageModal.imageUrl}
+                  alt="Full size image"
+                  className="max-w-full max-h-full object-contain transition-transform duration-200"
+                  style={{
+                    transform: `scale(${imageZoom}) rotate(${imageRotation}deg)`,
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

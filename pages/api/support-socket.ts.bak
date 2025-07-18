@@ -52,7 +52,13 @@ const SocketHandler = (req: NextApiRequest, res: NextApiResponseServerIO) => {
       });
 
       socket.on("support-message", async (msg) => {
-        console.log("Received support message:", msg);
+        console.log("Received support message:", {
+          ...msg,
+          image: msg.image
+            ? `[BASE64_IMAGE_${msg.image.length}_chars]`
+            : undefined,
+        });
+
         if (!msg.senderId) {
           console.error("Received support-message with empty senderId", msg);
           return;
@@ -65,11 +71,17 @@ const SocketHandler = (req: NextApiRequest, res: NextApiResponseServerIO) => {
             senderRole: msg.senderRole,
             receiverId: msg.receiverId,
             message: msg.message,
+            image: msg.image, // Include image if present
             createdAt: msg.createdAt || new Date(),
             seenByAdmin: msg.senderRole === "admin" ? true : false, // Admin messages are seen immediately
             seenBySeller: msg.senderRole === "seller" ? true : false, // Seller messages are seen immediately
           });
-          console.log("Message saved to database:", savedMessage._id);
+          console.log(
+            "Message saved to database:",
+            savedMessage._id,
+            "Image present:",
+            !!msg.image
+          );
         } catch (err) {
           console.error("Failed to save support message:", err);
           return; // Don't broadcast if save failed
@@ -78,14 +90,20 @@ const SocketHandler = (req: NextApiRequest, res: NextApiResponseServerIO) => {
         if (msg.senderRole === "seller") {
           // Send to admin room - admin will filter based on receiverId
           socket.to("admin").emit("support-message", msg);
-          console.log("Message sent to admin room");
+          console.log(
+            "Message sent to admin room",
+            "Image present:",
+            !!msg.image
+          );
         } else if (msg.senderRole === "admin") {
           // Send to specific seller room
           const targetSellerId = msg.receiverId;
           if (targetSellerId) {
             socket.to(`seller-${targetSellerId}`).emit("support-message", msg);
             console.log(
-              `Message sent to seller room: seller-${targetSellerId}`
+              `Message sent to seller room: seller-${targetSellerId}`,
+              "Image present:",
+              !!msg.image
             );
           } else {
             console.error("Admin message missing receiverId:", msg);
