@@ -171,6 +171,25 @@ export default function AdminChatPage() {
         }),
       });
       console.log(`Messages marked as seen for seller: ${seller._id}`);
+
+      // Update sidebar badge by fetching total unseen count
+      try {
+        const response = await fetch(
+          `/api/admin/total-unseen-messages?adminId=${adminId}`
+        );
+        if (response.ok) {
+          const data = await response.json();
+          const updatedCount = data.totalUnseenCount || 0;
+
+          // Dispatch custom event to update sidebar badge
+          const event = new CustomEvent("updateSupportBadge", {
+            detail: { count: updatedCount },
+          });
+          window.dispatchEvent(event);
+        }
+      } catch (error) {
+        console.error("Failed to fetch updated total unseen count:", error);
+      }
     } catch (error) {
       console.error("Failed to mark messages as seen:", error);
       // Revert local state if server request failed

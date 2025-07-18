@@ -96,6 +96,27 @@ export default function Sidebar({
     return () => clearInterval(interval);
   }, [userId, userRole]);
 
+  // Listen for custom events to update badge count
+  useEffect(() => {
+    const handleBadgeUpdate = (event: CustomEvent) => {
+      if (event.detail && typeof event.detail.count === "number") {
+        setTotalUnseenCount(event.detail.count);
+      }
+    };
+
+    window.addEventListener(
+      "updateSupportBadge",
+      handleBadgeUpdate as EventListener
+    );
+
+    return () => {
+      window.removeEventListener(
+        "updateSupportBadge",
+        handleBadgeUpdate as EventListener
+      );
+    };
+  }, []);
+
   const adminNavItems: NavItem[] = [
     {
       label: "Dashboard",

@@ -67,6 +67,7 @@ const SocketHandler = (req: NextApiRequest, res: NextApiResponseServerIO) => {
             message: msg.message,
             createdAt: msg.createdAt || new Date(),
             seenByAdmin: msg.senderRole === "admin" ? true : false, // Admin messages are seen immediately
+            seenBySeller: msg.senderRole === "seller" ? true : false, // Seller messages are seen immediately
           });
           console.log("Message saved to database:", savedMessage._id);
         } catch (err) {
@@ -92,7 +93,7 @@ const SocketHandler = (req: NextApiRequest, res: NextApiResponseServerIO) => {
         }
       });
 
-      // Handle marking messages as seen
+      // Handle marking messages as seen by admin
       socket.on("mark-messages-seen", async ({ sellerId }) => {
         console.log("Marking messages as seen for seller:", sellerId);
         if (!sellerId) {
@@ -119,6 +120,39 @@ const SocketHandler = (req: NextApiRequest, res: NextApiResponseServerIO) => {
           );
         } catch (err) {
           console.error("Failed to mark messages as seen:", err);
+        }
+      });
+
+      // Handle marking messages as seen by seller
+      socket.on("mark-messages-seen-by-seller", async ({ sellerId }) => {
+        console.log("Marking admin messages as seen by seller:", sellerId);
+        if (!sellerId) {
+          console.error("Missing sellerId in mark-messages-seen-by-seller");
+          return;
+        }
+
+        try {
+          await dbConnect();
+          const result = await SupportMessage.updateMany(
+            {
+              senderRole: "admin",
+              receiverId: sellerId,
+              seenBySeller: { $ne: true },
+            },
+            {
+              $set: { seenBySeller: true },
+            }
+          );
+          console.log(
+            `Admin messages marked as seen by seller ${sellerId}:`,
+            result.modifiedCount,
+            "messages updated"
+          );
+        } catch (err) {
+          console.error(
+            "Failed to mark admin messages as seen by seller:",
+            err
+          );
         }
       });
 

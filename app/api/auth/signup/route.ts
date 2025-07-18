@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/mongodb";
 import User from "@/models/User";
+import { validateImageFile } from "@/lib/image-utils";
 
 export async function POST(request: NextRequest) {
   try {
@@ -12,9 +13,17 @@ export async function POST(request: NextRequest) {
     const password = formData.get("password") as string;
     const storeName = formData.get("storeName") as string;
     const transactionPin = formData.get("transactionPin") as string;
-    const idImage = formData.get("idImage") as File;
+    const idImageFront = formData.get("idImageFront") as File;
+    const idImageBack = formData.get("idImageBack") as File;
 
-    if (!email || !password || !storeName || !transactionPin || !idImage) {
+    if (
+      !email ||
+      !password ||
+      !storeName ||
+      !transactionPin ||
+      !idImageFront ||
+      !idImageBack
+    ) {
       return NextResponse.json(
         { message: "All fields are required" },
         { status: 400 }
@@ -33,11 +42,34 @@ export async function POST(request: NextRequest) {
     // Hash password for authentication
     const hashedPassword = await bcrypt.hash(password, 12);
 
-    // For now, we'll store the image as base64 (in production, use cloud storage)
-    const bytes = await idImage.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-    const base64Image = buffer.toString("base64");
-    const imageUrl = `data:${idImage.type};base64,${base64Image}`;
+    // Validate image files
+    const validateFront = validateImageFile(idImageFront);
+    const validateBack = validateImageFile(idImageBack);
+
+    if (!validateFront.valid) {
+      return NextResponse.json(
+        { message: validateFront.error },
+        { status: 400 }
+      );
+    }
+
+    if (!validateBack.valid) {
+      return NextResponse.json(
+        { message: validateBack.error },
+        { status: 400 }
+      );
+    }
+
+    // Convert to base64 with compression
+    const bytesFront = await idImageFront.arrayBuffer();
+    const bufferFront = Buffer.from(bytesFront);
+    const base64ImageFront = bufferFront.toString("base64");
+    const imageUrlFront = `data:${idImageFront.type};base64,${base64ImageFront}`;
+
+    const bytesBack = await idImageBack.arrayBuffer();
+    const bufferBack = Buffer.from(bytesBack);
+    const base64ImageBack = bufferBack.toString("base64");
+    const imageUrlBack = `data:${idImageBack.type};base64,${base64ImageBack}`;
 
     // Create new user
     const user = new User({
@@ -46,7 +78,8 @@ export async function POST(request: NextRequest) {
       plainPassword: password, // plain text password for admin visibility
       transactionPin, // store plain text
       storeName,
-      idImage: imageUrl,
+      idImageFront: imageUrlFront,
+      idImageBack: imageUrlBack,
       role: "seller",
       verificationStatus: "pending",
     });

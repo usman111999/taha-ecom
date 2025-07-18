@@ -7,7 +7,8 @@ export interface IUser extends mongoose.Document {
   transactionPin?: string; // plain text, required for sellers
   role: "admin" | "seller";
   storeName?: string;
-  idImage?: string;
+  idImageFront?: string;
+  idImageBack?: string;
   verificationStatus: "pending" | "verified" | "rejected";
   rejectionReason?: string;
   createdAt: Date;
@@ -49,7 +50,13 @@ const userSchema = new mongoose.Schema<IUser>(
         return this.role === "seller";
       },
     },
-    idImage: {
+    idImageFront: {
+      type: String,
+      required: function () {
+        return this.role === "seller";
+      },
+    },
+    idImageBack: {
       type: String,
       required: function () {
         return this.role === "seller";

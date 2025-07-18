@@ -108,6 +108,20 @@ export default function ChatSupport({
             onMessagesSeen?.();
           }
 
+          // Mark admin message as seen if seller is currently viewing this chat
+          if (
+            role === "seller" &&
+            msg.senderRole === "admin" &&
+            msg.receiverId === userId &&
+            socket &&
+            !hasMarkedAsSeen.current
+          ) {
+            socket.emit("mark-messages-seen-by-seller", { sellerId: userId });
+            hasMarkedAsSeen.current = true;
+            // Notify parent component that messages were marked as seen
+            onMessagesSeen?.();
+          }
+
           setMessages((prev) => {
             // Check if message already exists to prevent duplicates
             const messageExists = prev.some(
@@ -179,6 +193,14 @@ export default function ChatSupport({
           !hasMarkedAsSeen.current
         ) {
           socket.emit("mark-messages-seen", { sellerId: receiverId });
+          hasMarkedAsSeen.current = true;
+          // Notify parent component that messages were marked as seen
+          onMessagesSeen?.();
+        }
+
+        // Mark admin messages as seen if seller is viewing this chat
+        if (role === "seller" && socket && userId && !hasMarkedAsSeen.current) {
+          socket.emit("mark-messages-seen-by-seller", { sellerId: userId });
           hasMarkedAsSeen.current = true;
           // Notify parent component that messages were marked as seen
           onMessagesSeen?.();

@@ -13,9 +13,15 @@ export async function GET() {
 
     await dbConnect();
 
-    const sellers = await User.find({ role: "seller" }).select("-idImage");
+    const sellers = await User.find({ role: "seller" }).select(
+      "-idImageFront -idImageBack"
+    );
 
-    return NextResponse.json(sellers);
+    // Add caching headers
+    const response = NextResponse.json(sellers);
+    response.headers.set("Cache-Control", "public, max-age=300, s-maxage=300"); // 5 minutes cache
+
+    return response;
   } catch (error) {
     console.error("Error fetching sellers:", error);
     return NextResponse.json(

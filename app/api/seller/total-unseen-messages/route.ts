@@ -17,14 +17,11 @@ export async function GET() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const sellerId = (session as any).user.id;
 
-    // Count all messages from admin to this seller that are recent (within last 24 hours)
-    // For sellers, we count recent admin messages as "unseen" since they don't have a seen field
-    const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
-
+    // Count all messages from admin to this seller that haven't been seen by the seller
     const totalUnseenCount = await SupportMessage.countDocuments({
       senderRole: "admin",
       receiverId: sellerId,
-      createdAt: { $gte: twentyFourHoursAgo },
+      seenBySeller: { $ne: true },
     });
 
     console.log(

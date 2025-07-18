@@ -18,8 +18,10 @@ export default function SignUpPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [idImage, setIdImage] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string>("");
+  const [idImageFront, setIdImageFront] = useState<File | null>(null);
+  const [idImageBack, setIdImageBack] = useState<File | null>(null);
+  const [previewUrlFront, setPreviewUrlFront] = useState<string>("");
+  const [previewUrlBack, setPreviewUrlBack] = useState<string>("");
 
   const router = useRouter();
 
@@ -30,12 +32,40 @@ export default function SignUpPage() {
     });
   };
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    type: "front" | "back"
+  ) => {
     const file = e.target.files?.[0];
     if (file) {
-      setIdImage(file);
-      const url = URL.createObjectURL(file);
-      setPreviewUrl(url);
+      // Validate file size and type
+      const maxSize = 5 * 1024 * 1024; // 5MB
+      const allowedTypes = [
+        "image/jpeg",
+        "image/jpg",
+        "image/png",
+        "image/webp",
+      ];
+
+      if (file.size > maxSize) {
+        toast.error("Image size must be less than 5MB");
+        return;
+      }
+
+      if (!allowedTypes.includes(file.type)) {
+        toast.error("Only JPEG, PNG, and WebP images are allowed");
+        return;
+      }
+
+      if (type === "front") {
+        setIdImageFront(file);
+        const url = URL.createObjectURL(file);
+        setPreviewUrlFront(url);
+      } else {
+        setIdImageBack(file);
+        const url = URL.createObjectURL(file);
+        setPreviewUrlBack(url);
+      }
     }
   };
 
@@ -47,8 +77,8 @@ export default function SignUpPage() {
       return;
     }
 
-    if (!idImage) {
-      toast.error("Please upload your ID image");
+    if (!idImageFront || !idImageBack) {
+      toast.error("Please upload both front and back images of your ID");
       return;
     }
 
@@ -61,7 +91,8 @@ export default function SignUpPage() {
       formDataToSend.append("password", formData.password);
       formDataToSend.append("storeName", formData.storeName);
       formDataToSend.append("transactionPin", formData.transactionPin);
-      formDataToSend.append("idImage", idImage);
+      formDataToSend.append("idImageFront", idImageFront);
+      formDataToSend.append("idImageBack", idImageBack);
 
       const response = await fetch("/api/auth/signup", {
         method: "POST",
@@ -238,50 +269,114 @@ export default function SignUpPage() {
               />
             </div>
 
-            <div>
-              <label
-                htmlFor="idImage"
-                className="block text-sm font-medium text-foreground mb-2"
-              >
-                ID Image
-              </label>
-              <div className="space-y-4">
-                <div className="relative">
-                  <input
-                    id="idImage"
-                    name="idImage"
-                    type="file"
-                    accept="image/*"
-                    onChange={handleImageChange}
-                    required
-                    className="hidden"
-                  />
+            {/* Identity Verification Section */}
+            <div className="space-y-4">
+              <div className="border-t border-border pt-6">
+                <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+                  <div className="w-6 h-6 bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                    <div className="w-3 h-3 bg-white rounded-sm"></div>
+                  </div>
+                  Identity Verification
+                </h3>
+                <p className="text-sm text-muted-foreground mb-6">
+                  Please upload clear images of both sides of your
+                  government-issued ID for verification
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Front ID Image */}
+                <div>
                   <label
-                    htmlFor="idImage"
-                    className="flex items-center justify-center w-full h-32 border-2 border-dashed border-border rounded-lg cursor-pointer hover:border-primary transition-colors"
+                    htmlFor="idImageFront"
+                    className="block text-sm font-medium text-foreground mb-2"
                   >
-                    {previewUrl ? (
-                      <div className="relative w-full h-full">
-                        <Image
-                          src={previewUrl}
-                          alt="ID Preview"
-                          layout="fill"
-                          objectFit="cover"
-                          className="rounded-lg"
-                        />
-                        <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity rounded-lg">
-                          <Upload className="w-6 h-6 text-white" />
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="text-center">
-                        <Upload className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
-                        <p className="text-sm text-muted-foreground">
-                          Click to upload ID image
-                        </p>
-                      </div>
-                    )}
+                    Front Side of ID
                   </label>
+                  <div className="relative">
+                    <input
+                      id="idImageFront"
+                      name="idImageFront"
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleImageChange(e, "front")}
+                      required
+                      className="hidden"
+                    />
+                    <label
+                      htmlFor="idImageFront"
+                      className="flex items-center justify-center w-full h-40 border-2 border-dashed border-border rounded-lg cursor-pointer hover:border-primary transition-colors"
+                    >
+                      {previewUrlFront ? (
+                        <div className="relative w-full h-full">
+                          <Image
+                            src={previewUrlFront}
+                            alt="ID Front Preview"
+                            layout="fill"
+                            objectFit="cover"
+                            className="rounded-lg"
+                          />
+                          <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity rounded-lg">
+                            <Upload className="w-6 h-6 text-white" />
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-center">
+                          <Upload className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                          <p className="text-sm text-muted-foreground">
+                            Front side
+                          </p>
+                        </div>
+                      )}
+                    </label>
+                  </div>
+                </div>
+
+                {/* Back ID Image */}
+                <div>
+                  <label
+                    htmlFor="idImageBack"
+                    className="block text-sm font-medium text-foreground mb-2"
+                  >
+                    Back Side of ID
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="idImageBack"
+                      name="idImageBack"
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleImageChange(e, "back")}
+                      required
+                      className="hidden"
+                    />
+                    <label
+                      htmlFor="idImageBack"
+                      className="flex items-center justify-center w-full h-40 border-2 border-dashed border-border rounded-lg cursor-pointer hover:border-primary transition-colors"
+                    >
+                      {previewUrlBack ? (
+                        <div className="relative w-full h-full">
+                          <Image
+                            src={previewUrlBack}
+                            alt="ID Back Preview"
+                            layout="fill"
+                            objectFit="cover"
+                            className="rounded-lg"
+                          />
+                          <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity rounded-lg">
+                            <Upload className="w-6 h-6 text-white" />
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-center">
+                          <Upload className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                          <p className="text-sm text-muted-foreground">
+                            Back side
+                          </p>
+                        </div>
+                      )}
+                    </label>
+                  </div>
                 </div>
               </div>
             </div>

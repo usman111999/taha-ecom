@@ -1,0 +1,517 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { useSession } from "next-auth/react";
+import { useRouter, useParams } from "next/navigation";
+import {
+  ArrowLeft,
+  CheckCircle,
+  XCircle,
+  Clock,
+  Mail,
+  Store,
+  Calendar,
+  Eye,
+  User,
+  Shield,
+  FileText,
+  Download,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
+import toast from "react-hot-toast";
+import DashboardLayout from "@/components/DashboardLayout";
+import Image from "next/image";
+
+interface Seller {
+  _id: string;
+  email: string;
+  plainPassword?: string;
+  transactionPin?: string;
+  storeName: string;
+  verificationStatus: "pending" | "verified" | "rejected";
+  rejectionReason?: string;
+  createdAt: string;
+}
+
+interface IDImages {
+  idImageFront: string;
+  idImageBack: string;
+}
+
+export default function AdminSellerDetailPage() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
+  const params = useParams();
+  const sellerId = params.id as string;
+
+  const [seller, setSeller] = useState<Seller | null>(null);
+  const [idImages, setIdImages] = useState<IDImages | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingImages, setIsLoadingImages] = useState(false);
+  const [imagesLoaded, setImagesLoaded] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState("");
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [imageZoom, setImageZoom] = useState(1);
+
+  useEffect(() => {
+    if (status === "loading") return;
+
+    if (!session || (session.user as { role?: string })?.role !== "admin") {
+      router.push("/auth/signin?role=admin");
+      return;
+    }
+
+    if (sellerId) {
+      fetchSellerDetails();
+    }
+  }, [session, status, router, sellerId]);
+
+  // Handle ESC key to close modal
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && selectedImage) {
+        setSelectedImage(null);
+        setImageZoom(1);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [selectedImage]);
+
+  const fetchSellerDetails = async () => {
+    try {
+      const response = await fetch("/api/admin/sellers");
+      if (response.ok) {
+        const sellers = await response.json();
+        const foundSeller = sellers.find((s: Seller) => s._id === sellerId);
+        if (foundSeller) {
+          setSeller(foundSeller);
+          fetchSellerImages();
+        } else {
+          toast.error("Seller not found");
+          router.push("/admin/sellers");
+        }
+      }
+    } catch (error) {
+      console.error("Error fetching seller details:", error);
+      toast.error("Failed to fetch seller details");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchSellerImages = async () => {
+    // Check if images are already loaded
+    if (imagesLoaded) return;
+
+    setIsLoadingImages(true);
+    try {
+      const response = await fetch(`/api/admin/sellers/${sellerId}/id-image`);
+      if (response.ok) {
+        const data = await response.json();
+        setIdImages(data);
+        setImagesLoaded(true);
+      } else {
+        toast.error("Failed to load ID images");
+      }
+    } catch (error) {
+      console.error("Error fetching ID images:", error);
+      toast.error("Failed to load ID images");
+    } finally {
+      setIsLoadingImages(false);
+    }
+  };
+
+  const handleVerification = async (status: "verified" | "rejected") => {
+    try {
+      const response = await fetch(`/api/admin/sellers/${sellerId}/verify`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          status,
+          rejectionReason: status === "rejected" ? rejectionReason : undefined,
+        }),
+      });
+
+      if (response.ok) {
+        toast.success(
+          `Seller ${
+            status === "verified" ? "verified" : "rejected"
+          } successfully`
+        );
+        fetchSellerDetails();
+        setRejectionReason("");
+      } else {
+        toast.error("Failed to update seller status");
+      }
+    } catch (error) {
+      console.error("Error updating seller status:", error);
+      toast.error("An error occurred");
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "pending":
+        return "text-yellow-600 bg-yellow-100 border-yellow-200";
+      case "verified":
+        return "text-green-600 bg-green-100 border-green-200";
+      case "rejected":
+        return "text-red-600 bg-red-100 border-red-200";
+      default:
+        return "text-gray-600 bg-gray-100 border-gray-200";
+    }
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case "pending":
+        return <Clock className="w-4 h-4" />;
+      case "verified":
+        return <CheckCircle className="w-4 h-4" />;
+      case "rejected":
+        return <XCircle className="w-4 h-4" />;
+      default:
+        return <Clock className="w-4 h-4" />;
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  if (isLoading) {
+    return (
+      <DashboardLayout requiredRole="admin">
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  if (!seller) {
+    return (
+      <DashboardLayout requiredRole="admin">
+        <div className="text-center py-12">
+          <User className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-foreground mb-2">
+            Seller not found
+          </h3>
+          <p className="text-muted-foreground mb-4">
+            The seller you're looking for doesn't exist or has been removed.
+          </p>
+          <button
+            onClick={() => router.push("/admin/sellers")}
+            className="btn-primary"
+          >
+            Back to Sellers
+          </button>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  return (
+    <DashboardLayout requiredRole="admin">
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => router.push("/admin/sellers")}
+              className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5" />
+              Back to Sellers
+            </button>
+            <div className="h-6 w-px bg-border"></div>
+            <h1 className="text-2xl font-bold text-foreground">
+              Seller Details
+            </h1>
+          </div>
+          <div className="flex items-center gap-3">
+            <span
+              className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium border ${getStatusColor(
+                seller.verificationStatus
+              )}`}
+            >
+              {getStatusIcon(seller.verificationStatus)}
+              <span className="ml-1 capitalize">
+                {seller.verificationStatus}
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Seller Information */}
+          <div className="lg:col-span-1">
+            <div className="card">
+              <div className="p-6 border-b border-border">
+                <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                  <User className="w-5 h-5" />
+                  Seller Information
+                </h2>
+              </div>
+              <div className="p-6 space-y-4">
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">
+                    Store Name
+                  </label>
+                  <p className="text-foreground font-medium">
+                    {seller.storeName}
+                  </p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">
+                    Email Address
+                  </label>
+                  <p className="text-foreground font-medium">{seller.email}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">
+                    Password
+                  </label>
+                  <p className="font-mono text-sm bg-muted px-2 py-1 rounded">
+                    {seller.plainPassword || "Not available"}
+                  </p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">
+                    Transaction PIN
+                  </label>
+                  <p className="font-mono text-sm bg-muted px-2 py-1 rounded">
+                    {seller.transactionPin || "Not available"}
+                  </p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">
+                    Registration Date
+                  </label>
+                  <p className="text-foreground">
+                    {formatDate(seller.createdAt)}
+                  </p>
+                </div>
+                {seller.rejectionReason && (
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">
+                      Rejection Reason
+                    </label>
+                    <p className="text-red-600 text-sm">
+                      {seller.rejectionReason}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Verification Actions */}
+            {seller.verificationStatus === "pending" && (
+              <div className="card mt-6">
+                <div className="p-6 border-b border-border">
+                  <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                    <Shield className="w-5 h-5" />
+                    Verification Actions
+                  </h3>
+                </div>
+                <div className="p-6 space-y-4">
+                  <button
+                    onClick={() => handleVerification("verified")}
+                    className="w-full btn-success flex items-center justify-center gap-2"
+                  >
+                    <CheckCircle className="w-4 h-4" />
+                    Approve Seller
+                  </button>
+                  <div className="space-y-2">
+                    <textarea
+                      value={rejectionReason}
+                      onChange={(e) => setRejectionReason(e.target.value)}
+                      placeholder="Reason for rejection (optional)"
+                      className="w-full p-3 border border-border rounded-lg resize-none"
+                      rows={3}
+                    />
+                    <button
+                      onClick={() => handleVerification("rejected")}
+                      className="w-full btn-destructive flex items-center justify-center gap-2"
+                    >
+                      <XCircle className="w-4 h-4" />
+                      Reject Seller
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ID Verification */}
+          <div className="lg:col-span-2">
+            <div className="card">
+              <div className="p-6 border-b border-border">
+                <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                  <FileText className="w-5 h-5" />
+                  Identity Verification
+                </h2>
+              </div>
+              <div className="p-6">
+                {isLoadingImages ? (
+                  <div className="flex items-center justify-center h-64">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                  </div>
+                ) : idImages ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* Front ID */}
+                    <div className="space-y-3">
+                      <h3 className="font-medium text-foreground">
+                        Front Side
+                      </h3>
+                      <div className="relative group">
+                        <img
+                          src={idImages.idImageFront}
+                          alt="ID Front"
+                          loading="lazy"
+                          className="w-full h-64 object-cover rounded-lg border border-border cursor-pointer transition-all duration-300 hover:scale-105"
+                          onClick={() =>
+                            setSelectedImage(idImages.idImageFront)
+                          }
+                        />
+                        <div className="absolute inset-0 bg-white/10 backdrop-blur-sm group-hover:bg-white/20 transition-all duration-300 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100">
+                          <div
+                            className="bg-white/90 backdrop-blur-md rounded-full p-3 shadow-lg cursor-pointer hover:bg-white transition-all duration-200 hover:scale-110"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedImage(idImages.idImageFront);
+                            }}
+                          >
+                            <Eye className="w-6 h-6 text-gray-700" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Back ID */}
+                    <div className="space-y-3">
+                      <h3 className="font-medium text-foreground">Back Side</h3>
+                      <div className="relative group">
+                        <img
+                          src={idImages.idImageBack}
+                          alt="ID Back"
+                          loading="lazy"
+                          className="w-full h-64 object-cover rounded-lg border border-border cursor-pointer transition-all duration-300 hover:scale-105"
+                          onClick={() => setSelectedImage(idImages.idImageBack)}
+                        />
+                        <div className="absolute inset-0 bg-white/10 backdrop-blur-sm group-hover:bg-white/20 transition-all duration-300 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100">
+                          <div
+                            className="bg-white/90 backdrop-blur-md rounded-full p-3 shadow-lg cursor-pointer hover:bg-white transition-all duration-200 hover:scale-110"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedImage(idImages.idImageBack);
+                            }}
+                          >
+                            <Eye className="w-6 h-6 text-gray-700" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-12">
+                    <FileText className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="text-lg font-medium text-foreground mb-2">
+                      ID Images Not Available
+                    </h3>
+                    <p className="text-muted-foreground">
+                      The seller's ID images could not be loaded.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Image Modal */}
+      {selectedImage && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-md bg-black/60"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setSelectedImage(null);
+              setImageZoom(1);
+            }
+          }}
+        >
+          <div className="relative w-full max-w-6xl max-h-[95vh] p-6">
+            {/* Close button */}
+            <button
+              onClick={() => {
+                setSelectedImage(null);
+                setImageZoom(1);
+              }}
+              className="absolute top-4 right-4 z-20 bg-white/90 backdrop-blur-sm rounded-full p-3 shadow-xl hover:bg-white transition-all duration-200 hover:scale-110"
+            >
+              <XCircle className="w-6 h-6 text-gray-700" />
+            </button>
+
+            {/* Zoom controls */}
+            <div className="flex gap-3 absolute top-4 left-4 z-20">
+              <button
+                onClick={() => setImageZoom(Math.max(0.25, imageZoom - 0.25))}
+                className="bg-white/90 backdrop-blur-sm rounded-full p-3 shadow-xl hover:bg-white transition-all duration-200 hover:scale-110 disabled:opacity-50"
+                disabled={imageZoom <= 0.25}
+              >
+                <ZoomOut className="w-5 h-5 text-gray-700" />
+              </button>
+              <button
+                onClick={() => setImageZoom(1)}
+                className="bg-white/90 backdrop-blur-sm rounded-full px-4 py-3 shadow-xl hover:bg-white transition-all duration-200 hover:scale-110 text-sm font-medium text-gray-700"
+              >
+                {Math.round(imageZoom * 100)}%
+              </button>
+              <button
+                onClick={() => setImageZoom(Math.min(4, imageZoom + 0.25))}
+                className="bg-white/90 backdrop-blur-sm rounded-full p-3 shadow-xl hover:bg-white transition-all duration-200 hover:scale-110 disabled:opacity-50"
+                disabled={imageZoom >= 4}
+              >
+                <ZoomIn className="w-5 h-5 text-gray-700" />
+              </button>
+            </div>
+
+            {/* Image container */}
+            <div className="w-full h-full flex items-center justify-center overflow-hidden rounded-xl bg-white/5 backdrop-blur-sm border border-white/10">
+              <img
+                src={selectedImage}
+                alt="ID Image"
+                className="max-w-full max-h-full object-contain transition-transform duration-300 ease-out"
+                style={{
+                  transform: `scale(${imageZoom})`,
+                  cursor: imageZoom > 1 ? "grab" : "default",
+                }}
+                draggable={imageZoom > 1}
+              />
+            </div>
+
+            {/* Instructions */}
+            <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 z-20">
+              <div className="bg-black/70 backdrop-blur-sm text-white px-4 py-2 rounded-full text-sm">
+                Use zoom controls to examine details • Press ESC to close
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </DashboardLayout>
+  );
+}
