@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { io, Socket } from "socket.io-client";
+import { Search, Plus, X } from "lucide-react";
 import ChatSupport from "@/components/ChatSupport";
 import DashboardLayout from "@/components/DashboardLayout";
 
@@ -10,6 +11,9 @@ interface Seller {
   _id: string;
   email: string;
   storeName?: string;
+  name?: string;
+  verificationStatus?: string;
+  createdAt?: string;
 }
 
 interface UnseenCount {
@@ -30,7 +34,12 @@ export default function AdminChatPage() {
   const [sessions, setSessions] = useState<Seller[]>([]);
   const [selectedSeller, setSelectedSeller] = useState<Seller | null>(null);
   const [loading, setLoading] = useState(true);
+  const [searchLoading, setSearchLoading] = useState(false);
   const [unseenCounts, setUnseenCounts] = useState<UnseenCount[]>([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [showSearch, setShowSearch] = useState(false);
+  const [searchResults, setSearchResults] = useState<Seller[]>([]);
+  const searchTimeoutRef = useRef<NodeJS.Timeout>();
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const adminId = (session?.user as any)?.id || "admin";
@@ -126,18 +135,23 @@ export default function AdminChatPage() {
   }, [adminId, selectedSeller?._id]);
 
   // Fetch sessions
-  useEffect(() => {
-    fetch("/api/support-messages/sessions")
-      .then((res) => res.json())
-      .then((data) => {
+  const fetchSessions = useCallback(async () => {
+    try {
+      const response = await fetch("/api/support-messages/sessions");
+      if (response.ok) {
+        const data = await response.json();
         setSessions(data);
-        setLoading(false);
-      })
-      .catch((error) => {
-        console.error("Failed to fetch sessions:", error);
-        setLoading(false);
-      });
+      }
+    } catch (error) {
+      console.error("Failed to fetch sessions:", error);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchSessions();
+  }, [fetchSessions]);
 
   // Fetch unseen message counts on mount and periodically
   useEffect(() => {
@@ -148,6 +162,50 @@ export default function AdminChatPage() {
 
     return () => clearInterval(interval);
   }, [fetchUnseenCounts]);
+
+  // Search sellers function
+  const searchSellers = useCallback(async (term: string) => {
+    if (!term.trim()) {
+      setSearchResults([]);
+      return;
+    }
+
+    setSearchLoading(true);
+    try {
+      const response = await fetch(
+        `/api/admin/all-sellers?search=${encodeURIComponent(term)}`
+      );
+      if (response.ok) {
+        const data = await response.json();
+        setSearchResults(data);
+      }
+    } catch (error) {
+      console.error("Failed to search sellers:", error);
+    } finally {
+      setSearchLoading(false);
+    }
+  }, []);
+
+  // Debounced search
+  useEffect(() => {
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+
+    if (searchTerm.trim()) {
+      searchTimeoutRef.current = setTimeout(() => {
+        searchSellers(searchTerm);
+      }, 300);
+    } else {
+      setSearchResults([]);
+    }
+
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
+      }
+    };
+  }, [searchTerm, searchSellers]);
 
   // Mark messages as seen when selecting a seller
   const handleSellerSelect = async (seller: Seller) => {
@@ -197,14 +255,114 @@ export default function AdminChatPage() {
     }
   };
 
+  // Function to handle new seller being messaged
+  const handleNewSellerMessage = useCallback(
+    async (sellerId: string) => {
+      // Check if seller is already in sessions
+      const sellerExists = sessions.some((s) => s._id === sellerId);
+
+      if (!sellerExists) {
+        // Fetch seller info and add to sessions
+        try {
+          const response = await fetch(
+            `/api/admin/all-sellers?search=${sellerId}&limit=1`
+          );
+          if (response.ok) {
+            const sellers = await response.json();
+            if (sellers.length > 0) {
+              const newSeller = sellers[0];
+              setSessions((prev) => [newSeller, ...prev]);
+              console.log(`Added new seller to sessions: ${newSeller.email}`);
+            }
+          }
+        } catch (error) {
+          console.error("Failed to fetch new seller info:", error);
+        }
+      }
+    },
+    [sessions]
+  );
+
   return (
     <DashboardLayout requiredRole="admin" title="Support Chat" noPadding>
       <div className="flex h-full bg-background rounded-lg shadow-lg overflow-hidden">
         {/* Seller List */}
         <div className="w-72 border-r bg-sidebar p-4 overflow-y-auto">
-          <h2 className="text-lg font-semibold mb-4 text-foreground">
-            Seller Chats
-          </h2>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold text-foreground">
+              Seller Chats
+            </h2>
+            <button
+              onClick={() => setShowSearch(!showSearch)}
+              className="p-2 text-muted-foreground hover:text-foreground transition-colors"
+              title={showSearch ? "Hide search" : "Search sellers"}
+            >
+              {showSearch ? (
+                <X className="w-4 h-4" />
+              ) : (
+                <Search className="w-4 h-4" />
+              )}
+            </button>
+          </div>
+
+          {/* Search Section */}
+          {showSearch && (
+            <div className="mb-4">
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="Search sellers by name, email, or store..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full px-3 py-2 pr-8 bg-background border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+                {searchLoading && (
+                  <div className="absolute right-2 top-2">
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+                  </div>
+                )}
+              </div>
+
+              {/* Search Results */}
+              {searchResults.length > 0 && (
+                <div className="mt-2 max-h-48 overflow-y-auto">
+                  <h3 className="text-sm font-medium text-muted-foreground mb-2">
+                    Search Results
+                  </h3>
+                  {searchResults.map((seller) => {
+                    const isInSessions = sessions.some(
+                      (s) => s._id === seller._id
+                    );
+                    return (
+                      <div
+                        key={seller._id}
+                        className={`p-2 rounded-lg cursor-pointer mb-1 transition-colors text-sm ${
+                          selectedSeller?._id === seller._id
+                            ? "bg-primary text-white"
+                            : "hover:bg-accent"
+                        }`}
+                        onClick={() => handleSellerSelect(seller)}
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex-1 min-w-0">
+                            <div className="font-medium truncate">
+                              {seller.storeName || seller.name || seller.email}
+                            </div>
+                            <div className="text-xs opacity-75 truncate">
+                              {seller.email}
+                            </div>
+                          </div>
+                          {!isInSessions && (
+                            <Plus className="w-3 h-3 opacity-60" />
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
           {loading ? (
             <div className="text-muted-foreground">Loading...</div>
           ) : sessions.length === 0 ? (
@@ -254,12 +412,10 @@ export default function AdminChatPage() {
             <div className="w-full h-full">
               <ChatSupport
                 key={`admin-chat-${selectedSeller._id}`} // Force re-mount when seller changes
-                userId={adminId}
-                role="admin"
                 receiverId={selectedSeller._id}
-                onMessagesSeen={() => {
-                  // This will be called when messages are marked as seen via socket
-                  // No need to update local state here as it's handled in handleSellerSelect
+                onMessageSent={() => {
+                  // When admin sends a message, ensure seller is in sessions
+                  handleNewSellerMessage(selectedSeller._id);
                 }}
               />
             </div>

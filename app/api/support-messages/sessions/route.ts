@@ -29,10 +29,14 @@ export async function GET() {
       },
     ]);
     const ids = sellerIds.map((s) => s._id);
-    // Optionally, fetch seller info
+    // Fetch seller info - only verified sellers
     const sellers = await User.find(
-      { _id: { $in: ids } },
-      "_id email storeName"
+      {
+        _id: { $in: ids },
+        role: "seller",
+        verificationStatus: "verified",
+      },
+      "_id email storeName name verificationStatus createdAt"
     );
     return NextResponse.json(sellers);
   } catch {

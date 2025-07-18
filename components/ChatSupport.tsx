@@ -17,6 +17,7 @@ interface Message {
 
 interface ChatSupportProps {
   receiverId?: string; // For admin to specify which seller to chat with
+  onMessageSent?: () => void; // Callback when message is sent (for admin)
 }
 
 interface ExtendedUser {
@@ -27,7 +28,10 @@ interface ExtendedUser {
   image?: string | null;
 }
 
-export default function ChatSupport({ receiverId }: ChatSupportProps) {
+export default function ChatSupport({
+  receiverId,
+  onMessageSent,
+}: ChatSupportProps) {
   const { data: session } = useSession();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -230,6 +234,11 @@ export default function ChatSupport({ receiverId }: ChatSupportProps) {
         setMessages((prev) => [...prev, result.message]);
         setInput("");
         removeSelectedImage();
+
+        // Call onMessageSent callback if provided (for admin)
+        if (onMessageSent) {
+          onMessageSent();
+        }
       } else {
         console.error("Failed to send message");
         alert("Failed to send message. Please try again.");
