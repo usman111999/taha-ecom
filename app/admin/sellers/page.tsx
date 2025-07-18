@@ -14,6 +14,7 @@ import {
   Calendar,
   Mail,
   Store,
+  RefreshCw,
 } from "lucide-react";
 
 import DashboardLayout from "@/components/DashboardLayout";
@@ -53,7 +54,8 @@ export default function AdminSellersPage() {
 
   const fetchSellers = async () => {
     try {
-      const response = await fetch("/api/admin/sellers");
+      // Add cache-busting parameter to ensure fresh data
+      const response = await fetch("/api/admin/sellers?t=" + Date.now());
       if (response.ok) {
         const data = await response.json();
         setSellers(data);
@@ -68,13 +70,13 @@ export default function AdminSellersPage() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "pending":
-        return "text-warning bg-warning/20";
+        return "text-yellow-600 bg-yellow-100 border-yellow-200";
       case "verified":
-        return "text-success bg-success/20";
+        return "text-green-600 bg-green-100 border-green-200";
       case "rejected":
-        return "text-destructive bg-destructive/20";
+        return "text-red-600 bg-red-100 border-red-200";
       default:
-        return "text-muted-foreground bg-muted";
+        return "text-gray-600 bg-gray-100 border-gray-200";
     }
   };
 
@@ -236,6 +238,16 @@ export default function AdminSellersPage() {
               <option value="rejected">Rejected</option>
             </select>
           </div>
+          <button
+            onClick={fetchSellers}
+            disabled={isLoading}
+            className="flex items-center justify-center px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 transition-colors"
+          >
+            <RefreshCw
+              className={`w-4 h-4 mr-2 ${isLoading ? "animate-spin" : ""}`}
+            />
+            Refresh
+          </button>
         </div>
       </div>
 

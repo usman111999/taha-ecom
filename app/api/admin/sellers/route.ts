@@ -17,9 +17,9 @@ export async function GET() {
       "-idImageFront -idImageBack"
     );
 
-    // Add caching headers
+    // Add shorter caching headers to ensure real-time updates
     const response = NextResponse.json(sellers);
-    response.headers.set("Cache-Control", "public, max-age=300, s-maxage=300"); // 5 minutes cache
+    response.headers.set("Cache-Control", "public, max-age=60, s-maxage=60"); // 1 minute cache
 
     return response;
   } catch (error) {

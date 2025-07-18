@@ -19,6 +19,7 @@ import {
   Download,
   ZoomIn,
   ZoomOut,
+  RefreshCw,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import DashboardLayout from "@/components/DashboardLayout";
@@ -83,7 +84,8 @@ export default function AdminSellerDetailPage() {
 
   const fetchSellerDetails = async () => {
     try {
-      const response = await fetch("/api/admin/sellers");
+      // Add cache busting to ensure fresh data
+      const response = await fetch(`/api/admin/sellers?t=${Date.now()}`);
       if (response.ok) {
         const sellers = await response.json();
         const foundSeller = sellers.find((s: Seller) => s._id === sellerId);
@@ -144,7 +146,10 @@ export default function AdminSellerDetailPage() {
             status === "verified" ? "verified" : "rejected"
           } successfully`
         );
-        fetchSellerDetails();
+        // Add a small delay to ensure database is updated
+        setTimeout(() => {
+          fetchSellerDetails();
+        }, 500);
         setRejectionReason("");
       } else {
         toast.error("Failed to update seller status");
@@ -242,6 +247,16 @@ export default function AdminSellerDetailPage() {
             </h1>
           </div>
           <div className="flex items-center gap-3">
+            <button
+              onClick={fetchSellerDetails}
+              disabled={isLoading}
+              className="flex items-center gap-2 px-3 py-1.5 bg-primary/20 text-primary rounded-lg hover:bg-primary/30 transition-colors disabled:opacity-50"
+            >
+              <RefreshCw
+                className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`}
+              />
+              Refresh
+            </button>
             <span
               className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium border ${getStatusColor(
                 seller.verificationStatus

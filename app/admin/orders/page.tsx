@@ -74,6 +74,9 @@ export default function AdminOrdersPage() {
   const [sellerSearchTerm, setSellerSearchTerm] = useState("");
   const [sellerDropdownOpen, setSellerDropdownOpen] = useState(false);
   const sellerDropdownRef = useRef<HTMLDivElement>(null);
+  const [productSearchTerm, setProductSearchTerm] = useState("");
+  const [productDropdownOpen, setProductDropdownOpen] = useState(false);
+  const productDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (status === "loading") return;
@@ -95,8 +98,14 @@ export default function AdminOrdersPage() {
       ) {
         setSellerDropdownOpen(false);
       }
+      if (
+        productDropdownRef.current &&
+        !productDropdownRef.current.contains(event.target as Node)
+      ) {
+        setProductDropdownOpen(false);
+      }
     }
-    if (sellerDropdownOpen) {
+    if (sellerDropdownOpen || productDropdownOpen) {
       document.addEventListener("mousedown", handleClickOutside);
     } else {
       document.removeEventListener("mousedown", handleClickOutside);
@@ -104,7 +113,7 @@ export default function AdminOrdersPage() {
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [sellerDropdownOpen]);
+  }, [sellerDropdownOpen, productDropdownOpen]);
 
   const fetchData = async () => {
     try {
@@ -214,11 +223,19 @@ export default function AdminOrdersPage() {
     });
     setSellerProducts([]);
     setShowAddForm(false);
+    setSellerSearchTerm("");
+    setSellerDropdownOpen(false);
+    setProductSearchTerm("");
+    setProductDropdownOpen(false);
   };
 
   const handleSellerChange = (sellerId: string) => {
     setFormData({ ...formData, sellerId, productId: "" });
     fetchSellerProducts(sellerId);
+  };
+
+  const handleProductChange = (productId: string) => {
+    setFormData({ ...formData, productId });
   };
 
   const getStatusColor = (status: string) => {
@@ -547,26 +564,108 @@ export default function AdminOrdersPage() {
                 <label className="block text-sm font-medium text-foreground mb-3">
                   Select Product
                 </label>
-                <select
-                  value={formData.productId}
-                  onChange={(e) =>
-                    setFormData({ ...formData, productId: e.target.value })
-                  }
-                  required
-                  className="input w-full px-4 py-3 text-base"
-                  disabled={!formData.sellerId}
-                >
-                  <option value="">
-                    {formData.sellerId
+                <div className="relative" ref={productDropdownRef}>
+                  <button
+                    type="button"
+                    className="input w-full px-4 py-3 text-base flex justify-between items-center"
+                    onClick={() => setProductDropdownOpen((open) => !open)}
+                    aria-haspopup="listbox"
+                    aria-expanded={productDropdownOpen}
+                    disabled={!formData.sellerId}
+                  >
+                    {formData.productId
+                      ? (() => {
+                          const product = sellerProducts.find(
+                            (p) => p._id === formData.productId
+                          );
+                          return product
+                            ? `${product.title} - $${product.price}`
+                            : "Choose a product";
+                        })()
+                      : formData.sellerId
                       ? "Choose a product"
                       : "Please select a seller first"}
-                  </option>
-                  {sellerProducts.map((product) => (
-                    <option key={product._id} value={product._id}>
-                      {product.title} - ${product.price}
-                    </option>
-                  ))}
-                </select>
+                    <svg
+                      className={`w-4 h-4 ml-2 transition-transform ${
+                        productDropdownOpen ? "rotate-180" : ""
+                      }`}
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M19 9l-7 7-7-7"
+                      />
+                    </svg>
+                  </button>
+                  {productDropdownOpen && formData.sellerId && (
+                    <div className="absolute z-10 mt-1 w-full bg-card border border-border rounded-lg shadow-lg max-h-60 overflow-auto animate-fade-in">
+                      <div className="sticky top-0 bg-card p-2 border-b border-border flex items-center">
+                        <Search className="w-4 h-4 text-muted-foreground mr-2" />
+                        <input
+                          type="text"
+                          placeholder="Search products by title or price..."
+                          value={productSearchTerm}
+                          onChange={(e) => setProductSearchTerm(e.target.value)}
+                          className="input w-full pl-2 pr-2 py-1 text-sm"
+                          autoFocus
+                        />
+                      </div>
+                      <ul className="max-h-48 overflow-auto" role="listbox">
+                        {sellerProducts
+                          .filter(
+                            (product) =>
+                              product.title
+                                .toLowerCase()
+                                .includes(productSearchTerm.toLowerCase()) ||
+                              product.price
+                                .toString()
+                                .includes(productSearchTerm)
+                          )
+                          .map((product) => (
+                            <li
+                              key={product._id}
+                              role="option"
+                              aria-selected={formData.productId === product._id}
+                              className={`px-4 py-3 cursor-pointer hover:bg-sidebar-hover ${
+                                formData.productId === product._id
+                                  ? "bg-primary/10 text-primary font-semibold"
+                                  : ""
+                              }`}
+                              onClick={() => {
+                                handleProductChange(product._id);
+                                setProductDropdownOpen(false);
+                              }}
+                            >
+                              <div className="flex flex-col">
+                                <span className="font-medium text-foreground">
+                                  {product.title}
+                                </span>
+                                <span className="text-sm text-muted-foreground">
+                                  ${product.price}
+                                </span>
+                              </div>
+                            </li>
+                          ))}
+                        {sellerProducts.filter(
+                          (product) =>
+                            product.title
+                              .toLowerCase()
+                              .includes(productSearchTerm.toLowerCase()) ||
+                            product.price.toString().includes(productSearchTerm)
+                        ).length === 0 && (
+                          <li className="px-4 py-2 text-muted-foreground text-sm">
+                            No products found
+                          </li>
+                        )}
+                      </ul>
+                    </div>
+                  )}
+                </div>
                 {formData.sellerId && sellerProducts.length === 0 && (
                   <p className="text-sm text-muted-foreground mt-2">
                     This seller hasn&apos;t added any products to their store

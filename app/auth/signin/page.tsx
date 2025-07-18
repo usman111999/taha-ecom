@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from "react";
 import { motion } from "framer-motion";
 import { signIn } from "next-auth/react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2, Shield, ShoppingBag } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -17,6 +17,7 @@ function SignInPage() {
   );
 
   const searchParams = useSearchParams();
+  const router = useRouter();
   const roleParam = searchParams?.get("role") as "admin" | "seller";
 
   // Set role from URL parameter
@@ -31,14 +32,41 @@ function SignInPage() {
     setIsLoading(true);
 
     try {
-      await signIn("credentials", {
+      const result = await signIn("credentials", {
         email,
         password,
         role: selectedRole,
-        redirect: true,
-        callbackUrl:
-          selectedRole === "admin" ? "/admin/dashboard" : "/seller/dashboard",
+        redirect: false,
       });
+
+      if (result?.error) {
+        toast.error("Invalid credentials");
+      } else if (result?.ok) {
+        if (selectedRole === "seller") {
+          // For sellers, check verification status immediately
+          try {
+            const statusResponse = await fetch("/api/seller/status");
+            if (statusResponse.ok) {
+              const statusData = await statusResponse.json();
+              if (statusData.verificationStatus === "pending") {
+                router.push("/seller/pending");
+              } else if (statusData.verificationStatus === "rejected") {
+                router.push("/seller/rejected");
+              } else if (statusData.verificationStatus === "verified") {
+                router.push("/seller/dashboard");
+              } else {
+                router.push("/seller/dashboard"); // Fallback
+              }
+            } else {
+              router.push("/seller/dashboard"); // Fallback
+            }
+          } catch {
+            router.push("/seller/dashboard"); // Fallback
+          }
+        } else {
+          router.push("/admin/dashboard");
+        }
+      }
     } catch {
       toast.error("An error occurred during sign in");
     } finally {
