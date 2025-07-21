@@ -21,6 +21,10 @@ import {
   Mail,
   Phone,
   MapPin,
+  Building2,
+  Handshake,
+  Target,
+  CheckCircle,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -58,17 +62,9 @@ export default function HomePage() {
               transition={{ delay: 0.5, duration: 0.6 }}
               className="flex flex-col sm:flex-row gap-4 justify-center px-4"
             >
-              <Link
-                href="/auth/signin?role=seller"
-                className="w-full sm:w-auto"
-              >
+              <Link href="/auth/signin" className="w-full sm:w-auto">
                 <button className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-4 bg-primary text-white rounded-xl font-semibold hover:bg-primary/90 transition-all transform hover:scale-105 shadow-lg">
                   Start Selling Today
-                </button>
-              </Link>
-              <Link href="/auth/signin?role=admin" className="w-full sm:w-auto">
-                <button className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-4 bg-secondary text-white rounded-xl font-semibold hover:bg-secondary/90 transition-all transform hover:scale-105 shadow-lg">
-                  Admin Access
                 </button>
               </Link>
             </motion.div>
@@ -383,6 +379,100 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Branding & Collaborations Section */}
+      <section className="py-12 sm:py-16 lg:py-20 bg-gradient-to-r from-primary/5 to-secondary/5">
+        <div className="container-responsive">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+            className="text-center mb-12 sm:mb-16"
+          >
+            <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-4 sm:mb-6">
+              Trusted by Leading Brands
+            </h2>
+            <p className="text-base sm:text-lg text-muted-foreground max-w-3xl mx-auto px-4">
+              We partner with world-class brands and suppliers to bring you the
+              best products
+            </p>
+          </motion.div>
+
+          {/* Brand Logos */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.4 }}
+            className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-8 mb-12"
+          >
+            {[
+              { name: "Nike", color: "from-blue-500 to-blue-600" },
+              { name: "Apple", color: "from-gray-600 to-gray-700" },
+              { name: "Samsung", color: "from-blue-600 to-blue-700" },
+              { name: "Adidas", color: "from-black to-gray-800" },
+              { name: "Sony", color: "from-blue-400 to-blue-500" },
+              { name: "LG", color: "from-red-500 to-red-600" },
+            ].map((brand, index) => (
+              <motion.div
+                key={brand.name}
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.5, delay: 0.1 * index }}
+                className="flex items-center justify-center"
+              >
+                <div
+                  className={`w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-r ${brand.color} rounded-lg flex items-center justify-center shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105`}
+                >
+                  <Building2 className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
+                </div>
+              </motion.div>
+            ))}
+          </motion.div>
+
+          {/* Collaboration Benefits */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.6 }}
+            className="grid grid-cols-1 md:grid-cols-3 gap-8"
+          >
+            <div className="text-center">
+              <div className="w-16 h-16 gradient-primary rounded-full flex items-center justify-center mx-auto mb-6">
+                <Handshake className="w-8 h-8 text-white" />
+              </div>
+              <h3 className="text-xl font-semibold mb-4 text-foreground">
+                Direct Partnerships
+              </h3>
+              <p className="text-muted-foreground">
+                Direct relationships with manufacturers and authorized
+                distributors
+              </p>
+            </div>
+            <div className="text-center">
+              <div className="w-16 h-16 gradient-success rounded-full flex items-center justify-center mx-auto mb-6">
+                <Target className="w-8 h-8 text-white" />
+              </div>
+              <h3 className="text-xl font-semibold mb-4 text-foreground">
+                Quality Assurance
+              </h3>
+              <p className="text-muted-foreground">
+                All products are verified and quality-tested before listing
+              </p>
+            </div>
+            <div className="text-center">
+              <div className="w-16 h-16 gradient-secondary rounded-full flex items-center justify-center mx-auto mb-6">
+                <CheckCircle className="w-8 h-8 text-white" />
+              </div>
+              <h3 className="text-xl font-semibold mb-4 text-foreground">
+                Authentic Products
+              </h3>
+              <p className="text-muted-foreground">
+                Guaranteed authentic products with manufacturer warranties
+              </p>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
       {/* CTA Section */}
       <section className="py-12 sm:py-16 lg:py-20 bg-gradient-to-r from-primary/10 to-secondary/10">
         <div className="container-responsive">
@@ -400,10 +490,7 @@ export default function HomePage() {
               grow their business
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link
-                href="/auth/signin?role=seller"
-                className="w-full sm:w-auto"
-              >
+              <Link href="/auth/signin" className="w-full sm:w-auto">
                 <button className="w-full sm:w-auto px-8 py-4 bg-primary text-white rounded-xl font-semibold hover:bg-primary/90 transition-all transform hover:scale-105 shadow-lg flex items-center justify-center">
                   Get Started Now
                   <ArrowRight className="w-5 h-5 ml-2" />
@@ -450,7 +537,7 @@ export default function HomePage() {
                 </li>
                 <li>
                   <Link
-                    href="/auth/signin?role=seller"
+                    href="/auth/signin"
                     className="text-muted-foreground hover:text-foreground transition-colors"
                   >
                     Become a Seller
@@ -472,15 +559,7 @@ export default function HomePage() {
               <ul className="space-y-2 text-sm">
                 <li>
                   <Link
-                    href="/auth/signin?role=admin"
-                    className="text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Admin Panel
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/auth/signin?role=seller"
+                    href="/auth/signin"
                     className="text-muted-foreground hover:text-foreground transition-colors"
                   >
                     Seller Dashboard
@@ -492,6 +571,14 @@ export default function HomePage() {
                     className="text-muted-foreground hover:text-foreground transition-colors"
                   >
                     Customer Support
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/store"
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Help Center
                   </Link>
                 </li>
               </ul>

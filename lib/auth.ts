@@ -13,31 +13,29 @@ export const authOptions = {
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
-        role: { label: "Role", type: "text" },
       },
       async authorize(credentials) {
         console.log("Auth attempt:", {
           email: credentials?.email,
-          role: credentials?.role,
         });
 
-        if (
-          !credentials?.email ||
-          !credentials?.password ||
-          !credentials?.role
-        ) {
+        if (!credentials?.email || !credentials?.password) {
           console.log("Missing credentials");
           return null;
         }
 
         await dbConnect();
 
+        // Automatically determine role based on email
+        const role =
+          credentials.email === "admin@taha.com" ? "admin" : "seller";
+
         const user = await User.findOne({
           email: credentials.email,
-          role: credentials.role,
+          role: role,
         });
 
-        console.log("User found:", user ? "Yes" : "No");
+        console.log("User found:", user ? "Yes" : "No", "Role:", role);
 
         if (!user) {
           console.log("User not found");

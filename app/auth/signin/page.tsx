@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, Suspense } from "react";
 import { motion } from "framer-motion";
 import { signIn } from "next-auth/react";
-import { useSearchParams, useRouter } from "next/navigation";
-import { Eye, EyeOff, Loader2, Shield, ShoppingBag } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Eye, EyeOff, Loader2, ShoppingBag } from "lucide-react";
 import toast from "react-hot-toast";
 
 function SignInPage() {
@@ -12,37 +12,28 @@ function SignInPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [selectedRole, setSelectedRole] = useState<"admin" | "seller">(
-    "seller"
-  );
 
-  const searchParams = useSearchParams();
   const router = useRouter();
-  const roleParam = searchParams?.get("role") as "admin" | "seller";
-
-  // Set role from URL parameter
-  useEffect(() => {
-    if (roleParam && ["admin", "seller"].includes(roleParam)) {
-      setSelectedRole(roleParam);
-    }
-  }, [roleParam]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
     try {
+      // Automatically determine role based on email
+      const role = email === "admin@taha.com" ? "admin" : "seller";
+
       const result = await signIn("credentials", {
         email,
         password,
-        role: selectedRole,
+        role,
         redirect: false,
       });
 
       if (result?.error) {
         toast.error("Invalid credentials");
       } else if (result?.ok) {
-        if (selectedRole === "seller") {
+        if (role === "seller") {
           // For sellers, check verification status immediately
           try {
             const statusResponse = await fetch("/api/seller/status");
@@ -92,11 +83,7 @@ function SignInPage() {
               transition={{ delay: 0.2, type: "spring" }}
               className="w-12 h-12 sm:w-16 sm:h-16 gradient-primary rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4"
             >
-              {selectedRole === "admin" ? (
-                <Shield className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
-              ) : (
-                <ShoppingBag className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
-              )}
+              <ShoppingBag className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
             </motion.div>
             <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">
               Welcome Back
@@ -104,43 +91,6 @@ function SignInPage() {
             <p className="text-sm sm:text-base text-muted-foreground">
               Sign in to your account
             </p>
-          </div>
-
-          {/* Role Selection */}
-          <div className="mb-6">
-            <label className="block text-sm font-medium text-foreground mb-3">
-              Select Role
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              <motion.button
-                type="button"
-                onClick={() => setSelectedRole("admin")}
-                className={`p-3 sm:p-4 rounded-lg border-2 transition-all duration-200 ${
-                  selectedRole === "admin"
-                    ? "border-primary bg-primary bg-opacity-20 text-primary"
-                    : "border-border hover:border-primary/50 bg-sidebar-hover"
-                }`}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-              >
-                <Shield className="w-4 h-4 sm:w-5 sm:h-5 mx-auto mb-2" />
-                <span className="text-xs sm:text-sm font-medium">Admin</span>
-              </motion.button>
-              <motion.button
-                type="button"
-                onClick={() => setSelectedRole("seller")}
-                className={`p-3 sm:p-4 rounded-lg border-2 transition-all duration-200 ${
-                  selectedRole === "seller"
-                    ? "border-primary bg-primary bg-opacity-20 text-primary"
-                    : "border-border hover:border-primary/50 bg-sidebar-hover"
-                }`}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-              >
-                <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 mx-auto mb-2" />
-                <span className="text-xs sm:text-sm font-medium">Seller</span>
-              </motion.button>
-            </div>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">

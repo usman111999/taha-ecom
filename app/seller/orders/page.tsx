@@ -122,7 +122,7 @@ export default function SellerOrdersPage() {
     if (status === "loading") return;
 
     if (!session || (session.user as { role?: string })?.role !== "seller") {
-      router.push("/auth/signin?role=seller");
+      router.push("/auth/signin");
       return;
     }
 

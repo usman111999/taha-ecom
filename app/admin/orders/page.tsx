@@ -82,7 +82,7 @@ export default function AdminOrdersPage() {
     if (status === "loading") return;
 
     if (!session || (session.user as { role?: string })?.role !== "admin") {
-      router.push("/auth/signin?role=admin");
+      router.push("/auth/signin");
       return;
     }
 

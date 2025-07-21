@@ -27,7 +27,7 @@ export default function SellerSettingsPage() {
     if (status === "loading") return;
     const user = session?.user as SellerUser | undefined;
     if (!session || user?.role !== "seller") {
-      router.push("/auth/signin?role=seller");
+      router.push("/auth/signin");
       return;
     }
     fetchSettings();

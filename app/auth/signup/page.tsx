@@ -105,7 +105,7 @@ export default function SignUpPage() {
         toast.success(
           "Registration successful! Please wait for admin verification."
         );
-        router.push("/auth/signin?role=seller");
+        router.push("/auth/signin");
       } else {
         toast.error(data.message || "Registration failed");
       }
@@ -403,7 +403,7 @@ export default function SignUpPage() {
             <p className="text-sm text-muted-foreground">
               Already have an account?{" "}
               <motion.button
-                onClick={() => router.push("/auth/signin?role=seller")}
+                onClick={() => router.push("/auth/signin")}
                 className="text-primary hover:text-primary/80 font-medium transition-colors"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}

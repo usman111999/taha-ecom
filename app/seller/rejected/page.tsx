@@ -19,7 +19,7 @@ export default function SellerRejectedPage() {
     if (status === "loading") return;
 
     if (!session) {
-      router.push("/auth/signin?role=seller");
+      router.push("/auth/signin");
       return;
     }
 
@@ -31,7 +31,7 @@ export default function SellerRejectedPage() {
     };
 
     if (user?.role !== "seller") {
-      router.push("/auth/signin?role=seller");
+      router.push("/auth/signin");
       return;
     }
 
@@ -120,7 +120,7 @@ export default function SellerRejectedPage() {
 
   // If user is not a seller, redirect to signin
   if (user?.role !== "seller") {
-    router.push("/auth/signin?role=seller");
+    router.push("/auth/signin");
     return null;
   }
 

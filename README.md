@@ -82,7 +82,7 @@ Open [http://localhost:3000](http://localhost:3000) to view the application.
 ### Seller Access
 - **URL**: `/seller/dashboard`
 - **Registration**: `/auth/signup`
-- **Login**: `/auth/signin?role=seller`
+- **Login**: `/auth/signin`
 - **Features**: Product selection, order management, wallet
 
 ## 📁 Project Structure

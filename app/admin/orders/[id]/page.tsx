@@ -67,7 +67,7 @@ export default function AdminOrderDetailsPage() {
 
     type AdminUser = { role: string };
     if (!session || (session.user as AdminUser)?.role !== "admin") {
-      router.push("/auth/signin?role=admin");
+      router.push("/auth/signin");
       return;
     }
 

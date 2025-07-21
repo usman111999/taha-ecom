@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
+import { io, Socket } from "socket.io-client";
 import { Upload, X, ZoomIn, ZoomOut, RotateCcw, Send } from "lucide-react";
 import { validateImageFile } from "@/lib/image-utils";
 
@@ -18,6 +19,7 @@ interface Message {
 interface ChatSupportProps {
   receiverId?: string; // For admin to specify which seller to chat with
   onMessageSent?: () => void; // Callback when message is sent (for admin)
+  onMessagesSeen?: () => void; // Callback when messages are marked as seen (for seller)
 }
 
 interface ExtendedUser {
@@ -31,6 +33,7 @@ interface ExtendedUser {
 export default function ChatSupport({
   receiverId,
   onMessageSent,
+  onMessagesSeen,
 }: ChatSupportProps) {
   const { data: session } = useSession();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -50,9 +53,34 @@ export default function ChatSupport({
   const [imageRotation, setImageRotation] = useState(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const hasMarkedAsSeen = useRef(false);
+  const socketRef = useRef<Socket | null>(null);
 
   const userId = (session?.user as ExtendedUser)?.id;
   const role = (session?.user as ExtendedUser)?.role;
+
+  // Mark messages as seen when seller views the chat
+  const markMessagesAsSeen = async () => {
+    if (role !== "seller" || hasMarkedAsSeen.current) return;
+
+    try {
+      const response = await fetch("/api/seller/mark-messages-seen", {
+        method: "POST",
+      });
+
+      if (response.ok) {
+        hasMarkedAsSeen.current = true;
+        console.log("Messages marked as seen by seller");
+
+        // Call the callback to update badge
+        if (onMessagesSeen) {
+          onMessagesSeen();
+        }
+      }
+    } catch (error) {
+      console.error("Failed to mark messages as seen:", error);
+    }
+  };
 
   useEffect(() => {
     if (userId && role) {
@@ -66,6 +94,90 @@ export default function ChatSupport({
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  // Mark messages as seen when component mounts (for sellers)
+  useEffect(() => {
+    if (role === "seller" && userId) {
+      markMessagesAsSeen();
+    }
+  }, [role, userId]);
+
+  // Mark messages as seen when new messages arrive (for sellers)
+  useEffect(() => {
+    if (role === "seller" && messages.length > 0) {
+      // Check if there are any admin messages that haven't been seen
+      const hasUnseenAdminMessages = messages.some(
+        (msg) => msg.senderRole === "admin" && msg.senderId !== userId
+      );
+
+      if (hasUnseenAdminMessages) {
+        markMessagesAsSeen();
+      }
+    }
+  }, [messages, role, userId]);
+
+  // Initialize socket connection for real-time updates
+  useEffect(() => {
+    if (!userId || !role) return;
+
+    let socket: Socket | null = null;
+
+    const initializeSocket = async () => {
+      try {
+        await fetch("/api/support-socket");
+        socket = io({
+          path: "/api/support-socket",
+          transports: ["websocket", "polling"],
+          timeout: 20000,
+          forceNew: true,
+        });
+
+        socket.on("connect", () => {
+          console.log("ChatSupport connected to socket server");
+          socket!.emit("join", { userId, role });
+        });
+
+        socket.on("support-message", (msg: Message) => {
+          console.log("ChatSupport received message:", msg);
+
+          // Update messages list with new message
+          setMessages((prev) => {
+            // Check if message already exists
+            const exists = prev.some((m) => m._id === msg._id);
+            if (!exists) {
+              return [...prev, msg];
+            }
+            return prev;
+          });
+
+          // Mark messages as seen if seller receives admin message
+          if (role === "seller" && msg.senderRole === "admin") {
+            markMessagesAsSeen();
+          }
+        });
+
+        socket.on("connect_error", (error) => {
+          console.error("Socket connection error:", error);
+        });
+
+        socket.on("disconnect", () => {
+          console.log("Disconnected from socket server");
+        });
+
+        socketRef.current = socket;
+      } catch (error) {
+        console.error("Failed to initialize socket:", error);
+      }
+    };
+
+    initializeSocket();
+
+    return () => {
+      if (socket) {
+        socket.disconnect();
+      }
+    };
+  }, [userId, role]);
 
   const fetchMessages = async () => {
     if (!userId || !role) return;
@@ -234,6 +346,20 @@ export default function ChatSupport({
         setInput("");
         removeSelectedImage();
         fetchMessages();
+
+        // Emit message through socket for real-time updates
+        if (socketRef.current) {
+          const messageData = {
+            senderId: userId,
+            senderRole: role,
+            receiverId: role === "seller" ? "admin" : receiverId || "admin",
+            message: input.trim(),
+            image: imageBase64,
+            createdAt: new Date().toISOString(),
+          };
+
+          socketRef.current.emit("support-message", messageData);
+        }
 
         // Update badge count
         if (onMessageSent) {

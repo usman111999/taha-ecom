@@ -34,7 +34,7 @@ export default function SellerStorePage() {
       verificationStatus?: string;
     };
     if (!session || user?.role !== "seller") {
-      router.push("/auth/signin?role=seller");
+      router.push("/auth/signin");
       return;
     }
     if (user?.verificationStatus === "pending") {

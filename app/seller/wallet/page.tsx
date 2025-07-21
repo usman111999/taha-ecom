@@ -112,7 +112,7 @@ export default function SellerWalletPage() {
       (session.user as { role?: string; verificationStatus?: string })?.role !==
         "seller"
     ) {
-      router.push("/auth/signin?role=seller");
+      router.push("/auth/signin");
       return;
     }
 

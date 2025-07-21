@@ -17,7 +17,7 @@ export default function SellerPendingPage() {
     if (status === "loading") return;
 
     if (!session) {
-      router.push("/auth/signin?role=seller");
+      router.push("/auth/signin");
       return;
     }
 
@@ -29,7 +29,7 @@ export default function SellerPendingPage() {
     };
 
     if (user?.role !== "seller") {
-      router.push("/auth/signin?role=seller");
+      router.push("/auth/signin");
       return;
     }
 
@@ -89,7 +89,7 @@ export default function SellerPendingPage() {
 
   // If user is not a seller, redirect to signin
   if (user?.role !== "seller") {
-    router.push("/auth/signin?role=seller");
+    router.push("/auth/signin");
     return null;
   }
 
