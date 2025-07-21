@@ -39,7 +39,7 @@ export default function AdminSellerDetailPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const params = useParams();
-  const sellerId = params.id as string;
+  const sellerId = params?.id as string;
 
   const [seller, setSeller] = useState<Seller | null>(null);
   const [idImages, setIdImages] = useState<IDImages | null>(null);
@@ -209,7 +209,8 @@ export default function AdminSellerDetailPage() {
             Seller not found
           </h3>
           <p className="text-muted-foreground mb-4">
-            The seller you're looking for doesn't exist or has been removed.
+            The seller you&apos;re looking for doesn&apos;t exist or has been
+            removed.
           </p>
           <button
             onClick={() => router.push("/admin/sellers")}
@@ -441,7 +442,7 @@ export default function AdminSellerDetailPage() {
                       ID Images Not Available
                     </h3>
                     <p className="text-muted-foreground">
-                      The seller's ID images could not be loaded.
+                      The seller&apos;s ID images could not be loaded.
                     </p>
                   </div>
                 )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { useSession } from "next-auth/react";
@@ -91,7 +91,7 @@ export default function SellerOrderDetailsPage() {
     return address;
   };
 
-  const fetchOrderDetails = async () => {
+  const fetchOrderDetails = useCallback(async () => {
     try {
       const response = await fetch(`/api/seller/orders/${params.id}`);
       if (response.ok) {
@@ -106,7 +106,7 @@ export default function SellerOrderDetailsPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [params.id, router]);
 
   useEffect(() => {
     if (status === "loading") return;

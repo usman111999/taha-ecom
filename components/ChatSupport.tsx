@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { io, Socket } from "socket.io-client";
 import { Upload, X, ZoomIn, ZoomOut, RotateCcw, Send } from "lucide-react";
@@ -59,7 +59,7 @@ export default function ChatSupport({
   const userId = (session?.user as ExtendedUser)?.id;
   const role = (session?.user as ExtendedUser)?.role;
 
-  const fetchMessages = async () => {
+  const fetchMessages = useCallback(async () => {
     if (!userId || !role) return;
 
     try {
@@ -77,10 +77,10 @@ export default function ChatSupport({
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [userId, role, receiverId]);
 
   // Mark messages as seen when seller views the chat
-  const markMessagesAsSeen = async () => {
+  const markMessagesAsSeen = useCallback(async () => {
     if (role !== "seller" || hasMarkedAsSeen.current) return;
 
     try {
@@ -100,7 +100,7 @@ export default function ChatSupport({
     } catch (error) {
       console.error("Failed to mark messages as seen:", error);
     }
-  };
+  }, [role, onMessagesSeen]);
 
   useEffect(() => {
     if (userId && role) {
