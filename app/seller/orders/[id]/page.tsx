@@ -135,7 +135,7 @@ export default function SellerOrderDetailsPage() {
     if ((params.id ?? "") !== "") {
       fetchOrderDetails();
     }
-  }, [session, status, router, params.id]);
+  }, [session, status, router, params.id, fetchOrderDetails]);
 
   const getStatusColor = (status: string) => {
     switch (status) {

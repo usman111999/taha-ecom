@@ -1,10 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { getServerSessionWithAuth, checkSellerAuth } from "@/lib/auth-utils";
 import dbConnect from "@/lib/mongodb";
 import SupportMessage from "@/models/SupportMessage";
 
 // POST: Mark admin messages as seen by seller
-export async function POST(request: NextRequest) {
+export async function POST() {
   try {
     const session = await getServerSessionWithAuth();
 

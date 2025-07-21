@@ -59,6 +59,26 @@ export default function ChatSupport({
   const userId = (session?.user as ExtendedUser)?.id;
   const role = (session?.user as ExtendedUser)?.role;
 
+  const fetchMessages = async () => {
+    if (!userId || !role) return;
+
+    try {
+      const sellerId = role === "seller" ? userId : receiverId;
+      if (!sellerId) return;
+
+      const response = await fetch(`/api/chat?sellerId=${sellerId}`);
+      if (response.ok) {
+        const data = await response.json();
+        setMessages(data);
+        console.log(`Loaded ${data.length} messages for seller ${sellerId}`);
+      }
+    } catch (error) {
+      console.error("Error fetching messages:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // Mark messages as seen when seller views the chat
   const markMessagesAsSeen = async () => {
     if (role !== "seller" || hasMarkedAsSeen.current) return;
@@ -89,7 +109,7 @@ export default function ChatSupport({
       const interval = setInterval(fetchMessages, 3000);
       return () => clearInterval(interval);
     }
-  }, [userId, role, receiverId]);
+  }, [userId, role, receiverId, fetchMessages]);
 
   useEffect(() => {
     scrollToBottom();
@@ -100,7 +120,7 @@ export default function ChatSupport({
     if (role === "seller" && userId) {
       markMessagesAsSeen();
     }
-  }, [role, userId]);
+  }, [role, userId, markMessagesAsSeen]);
 
   // Mark messages as seen when new messages arrive (for sellers)
   useEffect(() => {
@@ -114,7 +134,7 @@ export default function ChatSupport({
         markMessagesAsSeen();
       }
     }
-  }, [messages, role, userId]);
+  }, [messages, role, userId, markMessagesAsSeen]);
 
   // Initialize socket connection for real-time updates
   useEffect(() => {
@@ -178,26 +198,6 @@ export default function ChatSupport({
       }
     };
   }, [userId, role]);
-
-  const fetchMessages = async () => {
-    if (!userId || !role) return;
-
-    try {
-      const sellerId = role === "seller" ? userId : receiverId;
-      if (!sellerId) return;
-
-      const response = await fetch(`/api/chat?sellerId=${sellerId}`);
-      if (response.ok) {
-        const data = await response.json();
-        setMessages(data);
-        console.log(`Loaded ${data.length} messages for seller ${sellerId}`);
-      }
-    } catch (error) {
-      console.error("Error fetching messages:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });

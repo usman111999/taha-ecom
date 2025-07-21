@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
 import { useSession } from "next-auth/react";
 import { useRouter, useParams } from "next/navigation";
 import {
@@ -9,21 +8,16 @@ import {
   CheckCircle,
   XCircle,
   Clock,
-  Mail,
-  Store,
-  Calendar,
   Eye,
   User,
   Shield,
   FileText,
-  Download,
   ZoomIn,
   ZoomOut,
   RefreshCw,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import DashboardLayout from "@/components/DashboardLayout";
-import Image from "next/image";
 
 interface Seller {
   _id: string;
@@ -56,6 +50,29 @@ export default function AdminSellerDetailPage() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [imageZoom, setImageZoom] = useState(1);
 
+  const fetchSellerDetails = async () => {
+    try {
+      // Add cache busting to ensure fresh data
+      const response = await fetch(`/api/admin/sellers?t=${Date.now()}`);
+      if (response.ok) {
+        const sellers = await response.json();
+        const foundSeller = sellers.find((s: Seller) => s._id === sellerId);
+        if (foundSeller) {
+          setSeller(foundSeller);
+          fetchSellerImages();
+        } else {
+          toast.error("Seller not found");
+          router.push("/admin/sellers");
+        }
+      }
+    } catch (error) {
+      console.error("Error fetching seller details:", error);
+      toast.error("Failed to fetch seller details");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (status === "loading") return;
 
@@ -81,29 +98,6 @@ export default function AdminSellerDetailPage() {
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [selectedImage]);
-
-  const fetchSellerDetails = async () => {
-    try {
-      // Add cache busting to ensure fresh data
-      const response = await fetch(`/api/admin/sellers?t=${Date.now()}`);
-      if (response.ok) {
-        const sellers = await response.json();
-        const foundSeller = sellers.find((s: Seller) => s._id === sellerId);
-        if (foundSeller) {
-          setSeller(foundSeller);
-          fetchSellerImages();
-        } else {
-          toast.error("Seller not found");
-          router.push("/admin/sellers");
-        }
-      }
-    } catch (error) {
-      console.error("Error fetching seller details:", error);
-      toast.error("Failed to fetch seller details");
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const fetchSellerImages = async () => {
     // Check if images are already loaded
