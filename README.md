@@ -1,4 +1,4 @@
-# Taha eCommerce Platform
+# Essbyebay Store Platform
 
 A comprehensive admin-managed eCommerce platform built with Next.js, MongoDB, and Tailwind CSS. This platform allows admins to manage products and sellers, while sellers can pick products from a global catalog and earn commissions.
 
@@ -61,7 +61,7 @@ npm run setup
 ```
 
 This will create:
-- Admin user: `admin@taha.com` / `admin123`
+- Admin user: `admin@essbyebay.com` / `admin123`
 - Sample products in the global catalog
 
 ### 4. Start Development Server
@@ -76,7 +76,7 @@ Open [http://localhost:3000](http://localhost:3000) to view the application.
 
 ### Admin Access
 - **URL**: `/admin/dashboard`
-- **Login**: `admin@taha.com` / `admin123`
+- **Login**: `admin@essbyebay.com` / `admin123`
 - **Features**: Full platform management
 
 ### Seller Access

@@ -1,4 +1,4 @@
-# 🚀 Vercel Deployment Guide - Taha eCommerce Platform
+# 🚀 Vercel Deployment Guide - Essbyebay Store Platform
 
 ## ✅ **Vercel Support Confirmed**
 
@@ -127,7 +127,7 @@ openssl rand -base64 32
 6. ✅ **Images** - Product images display properly
 
 ### **Test Chat System**:
-1. **Login as admin**: `admin@taha.com` / `admin123`
+1. **Login as admin**: `admin@essbyebay.com` / `admin123`
 2. **Login as seller** in another browser/incognito
 3. **Send messages** between admin and seller
 4. **Verify real-time updates** work
@@ -262,7 +262,7 @@ vercel env add MONGODB_URI
 
 ## 🎉 **Success!**
 
-Once deployed, your eCommerce platform will be:
+Once deployed, your Essbyebay Store platform will be:
 - ✅ **Globally accessible** via CDN
 - ✅ **Real-time chat** working
 - ✅ **Mobile responsive** on all devices

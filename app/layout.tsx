@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Taha eCommerce Platform",
-  description: "Admin-managed eCommerce platform for sellers",
+  title: "Essbyebay Store Platform",
+  description: "Admin-managed Essbyebay Store platform for sellers",
 };
 
 export default function RootLayout({

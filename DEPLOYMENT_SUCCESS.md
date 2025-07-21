@@ -2,7 +2,7 @@
 
 ## 🎉 **Build Status: SUCCESSFUL**
 
-Your Next.js eCommerce platform is now **ready for Vercel deployment**!
+Your Next.js Essbyebay Store platform is now **ready for Vercel deployment**!
 
 ### **✅ Build Results**
 ```
@@ -145,7 +145,7 @@ git push origin main
 
 ## 🎉 **Congratulations!**
 
-Your eCommerce platform with real-time chat is now:
+Your Essbyebay Store platform with real-time chat is now:
 - ✅ **Build-ready** for production
 - ✅ **Vercel-compatible** with all features
 - ✅ **Performance-optimized** for global users
