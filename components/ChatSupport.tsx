@@ -197,7 +197,7 @@ export default function ChatSupport({
         socket.disconnect();
       }
     };
-  }, [userId, role]);
+  }, [userId, role, markMessagesAsSeen]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });

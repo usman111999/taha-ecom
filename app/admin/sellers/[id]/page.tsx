@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useParams } from "next/navigation";
 import {
@@ -50,7 +50,7 @@ export default function AdminSellerDetailPage() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [imageZoom, setImageZoom] = useState(1);
 
-  const fetchSellerDetails = async () => {
+  const fetchSellerDetails = useCallback(async () => {
     try {
       // Add cache busting to ensure fresh data
       const response = await fetch(`/api/admin/sellers?t=${Date.now()}`);
@@ -71,7 +71,7 @@ export default function AdminSellerDetailPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [sellerId, router]);
 
   useEffect(() => {
     if (status === "loading") return;
@@ -84,7 +84,7 @@ export default function AdminSellerDetailPage() {
     if (sellerId) {
       fetchSellerDetails();
     }
-  }, [session, status, router, sellerId]);
+  }, [session, status, router, sellerId, fetchSellerDetails]);
 
   // Handle ESC key to close modal
   useEffect(() => {
@@ -99,7 +99,7 @@ export default function AdminSellerDetailPage() {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [selectedImage]);
 
-  const fetchSellerImages = async () => {
+  const fetchSellerImages = useCallback(async () => {
     // Check if images are already loaded
     if (imagesLoaded) return;
 
@@ -119,7 +119,7 @@ export default function AdminSellerDetailPage() {
     } finally {
       setIsLoadingImages(false);
     }
-  };
+  }, [sellerId, imagesLoaded]);
 
   const handleVerification = async (status: "verified" | "rejected") => {
     try {

@@ -21,7 +21,6 @@ import {
   Mail,
   Phone,
   MapPin,
-  Building2,
   Handshake,
   Target,
   CheckCircle,
@@ -402,15 +401,81 @@ export default function HomePage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.4 }}
-            className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-8 mb-12"
+            className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-6 mb-12"
           >
             {[
-              { name: "Nike", color: "from-blue-500 to-blue-600" },
-              { name: "Apple", color: "from-gray-600 to-gray-700" },
-              { name: "Samsung", color: "from-blue-600 to-blue-700" },
-              { name: "Adidas", color: "from-black to-gray-800" },
-              { name: "Sony", color: "from-blue-400 to-blue-500" },
-              { name: "LG", color: "from-red-500 to-red-600" },
+              {
+                name: "Nike",
+                logo: "https://upload.wikimedia.org/wikipedia/commons/a/a6/Nike_Logo.svg",
+                bgColor: "bg-white",
+                borderColor: "border-gray-200",
+              },
+              {
+                name: "Apple",
+                logo: "https://upload.wikimedia.org/wikipedia/commons/f/fa/Apple_logo_black.svg",
+                bgColor: "bg-white",
+                borderColor: "border-gray-200",
+              },
+              {
+                name: "Samsung",
+                logo: "https://upload.wikimedia.org/wikipedia/commons/2/24/Samsung_Logo.svg",
+                bgColor: "bg-white",
+                borderColor: "border-gray-200",
+              },
+              {
+                name: "Adidas",
+                logo: "https://upload.wikimedia.org/wikipedia/commons/2/20/Adidas_Logo.svg",
+                bgColor: "bg-white",
+                borderColor: "border-gray-200",
+              },
+              {
+                name: "Sony",
+                logo: "https://upload.wikimedia.org/wikipedia/commons/2/29/Sony_logo.svg",
+                bgColor: "bg-white",
+                borderColor: "border-gray-200",
+              },
+              {
+                name: "Google",
+                logo: "https://upload.wikimedia.org/wikipedia/commons/2/2f/Google_2015_logo.svg",
+                bgColor: "bg-white",
+                borderColor: "border-gray-200",
+              },
+              {
+                name: "Microsoft",
+                logo: "https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg",
+                bgColor: "bg-white",
+                borderColor: "border-gray-200",
+              },
+              {
+                name: "Amazon",
+                logo: "https://upload.wikimedia.org/wikipedia/commons/a/a9/Amazon_logo.svg",
+                bgColor: "bg-white",
+                borderColor: "border-gray-200",
+              },
+              {
+                name: "Coca-Cola",
+                logo: "https://upload.wikimedia.org/wikipedia/commons/c/ce/Coca-Cola_logo.svg",
+                bgColor: "bg-white",
+                borderColor: "border-gray-200",
+              },
+              {
+                name: "McDonald's",
+                logo: "https://upload.wikimedia.org/wikipedia/commons/3/36/McDonald%27s_Golden_Arches.svg",
+                bgColor: "bg-white",
+                borderColor: "border-gray-200",
+              },
+              {
+                name: "Starbucks",
+                logo: "https://upload.wikimedia.org/wikipedia/en/d/d3/Starbucks_Corporation_Logo_2011.svg",
+                bgColor: "bg-white",
+                borderColor: "border-gray-200",
+              },
+              {
+                name: "Tesla",
+                logo: "https://upload.wikimedia.org/wikipedia/commons/e/e8/Tesla_logo.png",
+                bgColor: "bg-white",
+                borderColor: "border-gray-200",
+              },
             ].map((brand, index) => (
               <motion.div
                 key={brand.name}
@@ -420,9 +485,13 @@ export default function HomePage() {
                 className="flex items-center justify-center"
               >
                 <div
-                  className={`w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-r ${brand.color} rounded-lg flex items-center justify-center shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105`}
+                  className={`w-20 h-16 sm:w-24 sm:h-20 ${brand.bgColor} ${brand.borderColor} border-2 rounded-xl flex items-center justify-center shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 p-2`}
                 >
-                  <Building2 className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
+                  <img
+                    src={brand.logo}
+                    alt={`${brand.name} logo`}
+                    className="w-full h-full object-contain filter grayscale hover:grayscale-0 transition-all duration-300"
+                  />
                 </div>
               </motion.div>
             ))}
@@ -468,6 +537,79 @@ export default function HomePage() {
               <p className="text-muted-foreground">
                 Guaranteed authentic products with manufacturer warranties
               </p>
+            </div>
+          </motion.div>
+
+          {/* Testimonials Section */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.8 }}
+            className="mt-16"
+          >
+            <h3 className="text-2xl font-bold text-foreground text-center mb-8">
+              What Our Partners Say
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {[
+                {
+                  name: "Sarah Johnson",
+                  role: "Senior Brand Manager",
+                  company: "Nike",
+                  image:
+                    "https://images.unsplash.com/photo-1494790108755-2616b612b786?w=150&h=150&fit=crop&crop=face",
+                  quote:
+                    "Taha eCommerce has revolutionized how we reach our customers. Their platform is seamless and the results speak for themselves.",
+                },
+                {
+                  name: "Michael Chen",
+                  role: "E-commerce Director",
+                  company: "Apple",
+                  image:
+                    "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face",
+                  quote:
+                    "The quality of service and attention to detail is outstanding. Our partnership with Taha eCommerce has exceeded all expectations.",
+                },
+                {
+                  name: "Emily Rodriguez",
+                  role: "Marketing Manager",
+                  company: "Samsung",
+                  image:
+                    "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop&crop=face",
+                  quote:
+                    "Working with Taha eCommerce has been a game-changer for our brand. The platform's capabilities are truly impressive.",
+                },
+              ].map((testimonial, index) => (
+                <motion.div
+                  key={testimonial.name}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, delay: 0.9 + index * 0.1 }}
+                  className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-all duration-300"
+                >
+                  <div className="flex items-center mb-4">
+                    <img
+                      src={testimonial.image}
+                      alt={testimonial.name}
+                      className="w-12 h-12 rounded-full object-cover mr-4"
+                    />
+                    <div>
+                      <h4 className="font-semibold text-foreground">
+                        {testimonial.name}
+                      </h4>
+                      <p className="text-sm text-muted-foreground">
+                        {testimonial.role}
+                      </p>
+                      <p className="text-xs text-primary font-medium">
+                        {testimonial.company}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-muted-foreground italic">
+                    &ldquo;{testimonial.quote}&rdquo;
+                  </p>
+                </motion.div>
+              ))}
             </div>
           </motion.div>
         </div>
