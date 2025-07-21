@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import DashboardLayout from "@/components/DashboardLayout";
 import ChatSupport from "@/components/ChatSupport";
-import { useSession } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 
@@ -56,9 +55,6 @@ function SellerDashboard() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showMaskedInfo, setShowMaskedInfo] = useState(false);
-  const { data: session } = useSession();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const userId = (session?.user as any)?.id || "";
 
   useEffect(() => {
     setActiveTab(searchParams?.get("tab") || "dashboard");
@@ -188,38 +184,95 @@ function SellerDashboard() {
 
   return (
     <DashboardLayout requiredRole="seller" title="Seller Dashboard">
+      {/* Tab Navigation */}
+      <div className="mb-6 sm:mb-8">
+        <div className="flex flex-wrap gap-2 sm:gap-4 border-b border-border">
+          <button
+            onClick={() => setActiveTab("dashboard")}
+            className={`px-3 py-2 sm:px-4 sm:py-3 text-sm sm:text-base font-medium rounded-t-lg transition-colors ${
+              activeTab === "dashboard"
+                ? "bg-primary text-white"
+                : "text-muted-foreground hover:text-foreground hover:bg-sidebar-hover"
+            }`}
+          >
+            Dashboard
+          </button>
+          <button
+            onClick={() => setActiveTab("chat")}
+            className={`px-3 py-2 sm:px-4 sm:py-3 text-sm sm:text-base font-medium rounded-t-lg transition-colors ${
+              activeTab === "chat"
+                ? "bg-primary text-white"
+                : "text-muted-foreground hover:text-foreground hover:bg-sidebar-hover"
+            }`}
+          >
+            Support Chat
+          </button>
+        </div>
+      </div>
+
       {activeTab === "dashboard" && (
         <>
           {/* Stats Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
             {statCards.map((card, index) => (
               <motion.div
                 key={card.title}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: index * 0.1 }}
-                className="card p-6 hover:shadow-lg transition-all duration-300"
+                className="card p-4 sm:p-6 hover:shadow-lg transition-all duration-300"
               >
                 <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground mb-1">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs sm:text-sm font-medium text-muted-foreground mb-1">
                       {card.title}
                     </p>
-                    <p className="text-2xl font-bold text-foreground mb-1">
+                    <p className="text-xl sm:text-2xl font-bold text-foreground mb-1 truncate">
                       {card.value}
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground truncate">
                       {card.description}
                     </p>
                   </div>
                   <div
-                    className={`w-12 h-12 rounded-lg ${card.color} flex items-center justify-center`}
+                    className={`w-10 h-10 sm:w-12 sm:h-12 rounded-lg ${card.color} flex items-center justify-center flex-shrink-0 ml-3`}
                   >
-                    <card.icon className="w-6 h-6 text-white" />
+                    <card.icon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                   </div>
                 </div>
               </motion.div>
             ))}
+          </div>
+
+          {/* Privacy Toggle */}
+          <div className="mb-6 sm:mb-8">
+            <div className="card p-4 sm:p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm sm:text-base font-semibold text-foreground mb-1">
+                    Customer Privacy
+                  </h3>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    {showMaskedInfo
+                      ? "Showing full customer information"
+                      : "Customer information is masked for privacy"}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowMaskedInfo(!showMaskedInfo)}
+                  className="flex items-center space-x-2 px-3 py-2 bg-sidebar-hover hover:bg-accent rounded-lg transition-colors"
+                >
+                  {showMaskedInfo ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                  <span className="text-xs sm:text-sm">
+                    {showMaskedInfo ? "Hide" : "Show"}
+                  </span>
+                </button>
+              </div>
+            </div>
           </div>
 
           {/* Recent Orders */}
@@ -227,118 +280,65 @@ function SellerDashboard() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: 0.6 }}
-            className="card p-6"
+            className="card p-4 sm:p-6"
           >
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-semibold text-foreground">
-                Recent Orders
-              </h2>
-              <button
-                onClick={() => setShowMaskedInfo(!showMaskedInfo)}
-                className="flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors"
-              >
-                {showMaskedInfo ? (
-                  <>
-                    <EyeOff className="w-4 h-4 mr-1" />
-                    Hide Customer Info
-                  </>
-                ) : (
-                  <>
-                    <Eye className="w-4 h-4 mr-1" />
-                    Show Customer Info
-                  </>
-                )}
-              </button>
-            </div>
-
-            <div className="table-container">
-              <table className="w-full">
-                <thead className="table-header">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      Product
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      Customer
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      Quantity
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      Total
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      Commission
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      Status
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      Date
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {orders.slice(0, 5).map((order) => (
-                    <tr key={order._id} className="table-row">
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center">
-                          <Image
-                            src={order.productId.image}
-                            alt={order.productId.title}
-                            width={40}
-                            height={40}
-                            className="rounded-lg object-cover mr-3"
-                          />
-                          <div>
-                            <div className="text-sm font-medium text-foreground">
-                              {order.productId.title}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
-                        {maskCustomerInfo(order.buyerName)}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
-                        {order.quantity}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
-                        ${order.totalAmount}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-success font-medium">
-                        ${order.commission}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span
-                          className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusChipStyle(
-                            order.status
-                          )}`}
-                        >
-                          {getStatusText(order.status)}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-muted-foreground">
-                        {new Date(order.createdAt).toLocaleDateString()}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {orders.length === 0 && (
+            <h2 className="text-lg sm:text-xl font-semibold text-foreground mb-4">
+              Recent Orders
+            </h2>
+            {orders.length === 0 ? (
               <div className="text-center py-8">
-                <Package className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                <ShoppingCart className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
                 <p className="text-muted-foreground">No orders yet</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {orders.slice(0, 5).map((order) => (
+                  <div
+                    key={order._id}
+                    className="flex items-center p-3 sm:p-4 rounded-lg bg-sidebar-hover"
+                  >
+                    <div className="w-12 h-12 sm:w-16 sm:h-16 relative rounded-lg overflow-hidden mr-3 sm:mr-4 flex-shrink-0">
+                      <Image
+                        src={order.productId.image}
+                        alt={order.productId.title}
+                        fill
+                        className="object-cover"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="text-sm sm:text-base font-medium text-foreground truncate">
+                        {order.productId.title}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-muted-foreground">
+                        Customer: {maskCustomerInfo(order.buyerName)}
+                      </p>
+                      <p className="text-xs sm:text-sm text-muted-foreground">
+                        Qty: {order.quantity} | Total: ${order.totalAmount}
+                      </p>
+                    </div>
+                    <div className="text-right ml-3">
+                      <span
+                        className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getStatusChipStyle(
+                          order.status
+                        )}`}
+                      >
+                        {getStatusText(order.status)}
+                      </span>
+                      <p className="text-xs sm:text-sm text-success mt-1">
+                        +${order.commission}
+                      </p>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </motion.div>
         </>
       )}
+
       {activeTab === "chat" && (
-        <div className="flex justify-center">
-          <ChatSupport userId={userId} role="seller" />
+        <div className="h-[calc(100vh-200px)] sm:h-[calc(100vh-250px)]">
+          <ChatSupport />
         </div>
       )}
     </DashboardLayout>
@@ -347,7 +347,15 @@ function SellerDashboard() {
 
 export default function SellerDashboardWrapper() {
   return (
-    <Suspense>
+    <Suspense
+      fallback={
+        <DashboardLayout requiredRole="seller" title="Dashboard">
+          <div className="flex items-center justify-center h-64">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+          </div>
+        </DashboardLayout>
+      }
+    >
       <SellerDashboard />
     </Suspense>
   );

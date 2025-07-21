@@ -82,26 +82,28 @@ function SignInPage() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
-        className="relative w-full max-w-md"
+        className="relative w-full max-w-sm sm:max-w-md"
       >
-        <div className="card p-8 shadow-2xl">
-          <div className="text-center mb-8">
+        <div className="card p-6 sm:p-8 shadow-2xl">
+          <div className="text-center mb-6 sm:mb-8">
             <motion.div
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               transition={{ delay: 0.2, type: "spring" }}
-              className="w-16 h-16 gradient-primary rounded-full flex items-center justify-center mx-auto mb-4"
+              className="w-12 h-12 sm:w-16 sm:h-16 gradient-primary rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4"
             >
               {selectedRole === "admin" ? (
-                <Shield className="w-8 h-8 text-white" />
+                <Shield className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
               ) : (
-                <ShoppingBag className="w-8 h-8 text-white" />
+                <ShoppingBag className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
               )}
             </motion.div>
-            <h1 className="text-3xl font-bold text-foreground mb-2">
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">
               Welcome Back
             </h1>
-            <p className="text-muted-foreground">Sign in to your account</p>
+            <p className="text-sm sm:text-base text-muted-foreground">
+              Sign in to your account
+            </p>
           </div>
 
           {/* Role Selection */}
@@ -113,7 +115,7 @@ function SignInPage() {
               <motion.button
                 type="button"
                 onClick={() => setSelectedRole("admin")}
-                className={`p-4 rounded-lg border-2 transition-all duration-200 ${
+                className={`p-3 sm:p-4 rounded-lg border-2 transition-all duration-200 ${
                   selectedRole === "admin"
                     ? "border-primary bg-primary bg-opacity-20 text-primary"
                     : "border-border hover:border-primary/50 bg-sidebar-hover"
@@ -121,13 +123,13 @@ function SignInPage() {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
               >
-                <Shield className="w-5 h-5 mx-auto mb-2" />
-                <span className="text-sm font-medium">Admin</span>
+                <Shield className="w-4 h-4 sm:w-5 sm:h-5 mx-auto mb-2" />
+                <span className="text-xs sm:text-sm font-medium">Admin</span>
               </motion.button>
               <motion.button
                 type="button"
                 onClick={() => setSelectedRole("seller")}
-                className={`p-4 rounded-lg border-2 transition-all duration-200 ${
+                className={`p-3 sm:p-4 rounded-lg border-2 transition-all duration-200 ${
                   selectedRole === "seller"
                     ? "border-primary bg-primary bg-opacity-20 text-primary"
                     : "border-border hover:border-primary/50 bg-sidebar-hover"
@@ -135,13 +137,13 @@ function SignInPage() {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
               >
-                <ShoppingBag className="w-5 h-5 mx-auto mb-2" />
-                <span className="text-sm font-medium">Seller</span>
+                <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 mx-auto mb-2" />
+                <span className="text-xs sm:text-sm font-medium">Seller</span>
               </motion.button>
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
             <div>
               <label
                 htmlFor="email"
@@ -155,7 +157,7 @@ function SignInPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="input w-full px-4 py-3 focus:ring-2 focus:ring-primary focus:border-transparent"
+                className="input w-full px-3 sm:px-4 py-2 sm:py-3 focus:ring-2 focus:ring-primary focus:border-transparent"
                 placeholder="Enter your email"
               />
             </div>
@@ -174,18 +176,18 @@ function SignInPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="input w-full px-4 py-3 pr-12 focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="input w-full px-3 sm:px-4 py-2 sm:py-3 pr-10 sm:pr-12 focus:ring-2 focus:ring-primary focus:border-transparent"
                   placeholder="Enter your password"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  className="absolute right-2 sm:right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {showPassword ? (
-                    <EyeOff className="w-5 h-5" />
+                    <EyeOff className="w-4 h-4 sm:w-5 sm:h-5" />
                   ) : (
-                    <Eye className="w-5 h-5" />
+                    <Eye className="w-4 h-4 sm:w-5 sm:h-5" />
                   )}
                 </button>
               </div>
@@ -194,14 +196,14 @@ function SignInPage() {
             <motion.button
               type="submit"
               disabled={isLoading}
-              className="w-full btn-primary py-3 px-4 font-medium focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full btn-primary py-2 sm:py-3 px-4 font-medium focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
             >
               {isLoading ? (
                 <div className="flex items-center justify-center">
-                  <Loader2 className="w-5 h-5 animate-spin mr-2" />
-                  Signing in...
+                  <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin mr-2" />
+                  <span>Signing in...</span>
                 </div>
               ) : (
                 "Sign In"
@@ -209,12 +211,12 @@ function SignInPage() {
             </motion.button>
           </form>
 
-          <div className="mt-6 text-center">
-            <p className="text-sm text-muted-foreground">
+          <div className="mt-6 sm:mt-8 text-center">
+            <p className="text-xs sm:text-sm text-muted-foreground">
               Don&apos;t have an account?{" "}
               <a
                 href="/auth/signup"
-                className="text-primary hover:text-primary/80 font-medium transition-colors"
+                className="text-primary hover:text-primary/80 transition-colors font-medium"
               >
                 Sign up here
               </a>
@@ -228,7 +230,13 @@ function SignInPage() {
 
 export default function SignInPageWrapper() {
   return (
-    <Suspense>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-background flex items-center justify-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+      }
+    >
       <SignInPage />
     </Suspense>
   );

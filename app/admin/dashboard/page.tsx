@@ -111,31 +111,31 @@ export default function AdminDashboard() {
   return (
     <DashboardLayout requiredRole="admin" title="Admin Dashboard">
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
         {statCards.map((card, index) => (
           <motion.div
             key={card.title}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: index * 0.1 }}
-            className="card p-6 hover:shadow-lg transition-all duration-300"
+            className="card p-4 sm:p-6 hover:shadow-lg transition-all duration-300"
           >
             <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground mb-1">
+              <div className="flex-1 min-w-0">
+                <p className="text-xs sm:text-sm font-medium text-muted-foreground mb-1">
                   {card.title}
                 </p>
-                <p className="text-2xl font-bold text-foreground mb-1">
+                <p className="text-xl sm:text-2xl font-bold text-foreground mb-1 truncate">
                   {card.value}
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground truncate">
                   {card.description}
                 </p>
               </div>
               <div
-                className={`w-12 h-12 rounded-lg ${card.color} flex items-center justify-center`}
+                className={`w-10 h-10 sm:w-12 sm:h-12 rounded-lg ${card.color} flex items-center justify-center flex-shrink-0 ml-3`}
               >
-                <card.icon className="w-6 h-6 text-white" />
+                <card.icon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
             </div>
           </motion.div>
@@ -147,27 +147,35 @@ export default function AdminDashboard() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, delay: 0.6 }}
-        className="card p-6 mb-8"
+        className="card p-4 sm:p-6 mb-6 sm:mb-8"
       >
-        <h2 className="text-xl font-semibold text-foreground mb-4">
+        <h2 className="text-lg sm:text-xl font-semibold text-foreground mb-4">
           Quick Actions
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <button className="flex items-center p-4 rounded-lg bg-sidebar-hover hover:bg-accent transition-colors">
-            <Package className="w-5 h-5 text-primary mr-3" />
-            <span className="text-foreground">Add Product</span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <button className="flex items-center p-3 sm:p-4 rounded-lg bg-sidebar-hover hover:bg-accent transition-colors text-left">
+            <Package className="w-4 h-4 sm:w-5 sm:h-5 text-primary mr-2 sm:mr-3 flex-shrink-0" />
+            <span className="text-sm sm:text-base text-foreground">
+              Add Product
+            </span>
           </button>
-          <button className="flex items-center p-4 rounded-lg bg-sidebar-hover hover:bg-accent transition-colors">
-            <Users className="w-5 h-5 text-primary mr-3" />
-            <span className="text-foreground">Verify Sellers</span>
+          <button className="flex items-center p-3 sm:p-4 rounded-lg bg-sidebar-hover hover:bg-accent transition-colors text-left">
+            <Users className="w-4 h-4 sm:w-5 sm:h-5 text-primary mr-2 sm:mr-3 flex-shrink-0" />
+            <span className="text-sm sm:text-base text-foreground">
+              Verify Sellers
+            </span>
           </button>
-          <button className="flex items-center p-4 rounded-lg bg-sidebar-hover hover:bg-accent transition-colors">
-            <ShoppingCart className="w-5 h-5 text-primary mr-3" />
-            <span className="text-foreground">View Orders</span>
+          <button className="flex items-center p-3 sm:p-4 rounded-lg bg-sidebar-hover hover:bg-accent transition-colors text-left">
+            <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5 text-primary mr-2 sm:mr-3 flex-shrink-0" />
+            <span className="text-sm sm:text-base text-foreground">
+              View Orders
+            </span>
           </button>
-          <button className="flex items-center p-4 rounded-lg bg-sidebar-hover hover:bg-accent transition-colors">
-            <Wallet className="w-5 h-5 text-primary mr-3" />
-            <span className="text-foreground">Funding Requests</span>
+          <button className="flex items-center p-3 sm:p-4 rounded-lg bg-sidebar-hover hover:bg-accent transition-colors text-left">
+            <Wallet className="w-4 h-4 sm:w-5 sm:h-5 text-primary mr-2 sm:mr-3 flex-shrink-0" />
+            <span className="text-sm sm:text-base text-foreground">
+              Funding Requests
+            </span>
           </button>
         </div>
       </motion.div>
@@ -177,47 +185,51 @@ export default function AdminDashboard() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, delay: 0.8 }}
-        className="card p-6"
+        className="card p-4 sm:p-6"
       >
-        <h2 className="text-xl font-semibold text-foreground mb-4">
+        <h2 className="text-lg sm:text-xl font-semibold text-foreground mb-4">
           Recent Activity
         </h2>
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4">
           <div className="flex items-center p-3 rounded-lg bg-sidebar-hover">
-            <div className="w-2 h-2 bg-success rounded-full mr-3"></div>
-            <div className="flex-1">
-              <p className="text-sm text-foreground">New seller registration</p>
+            <div className="w-2 h-2 bg-success rounded-full mr-3 flex-shrink-0"></div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm text-foreground truncate">
+                New seller registration
+              </p>
               <p className="text-xs text-muted-foreground">2 minutes ago</p>
             </div>
-            <CheckCircle className="w-4 h-4 text-success" />
+            <CheckCircle className="w-4 h-4 text-success flex-shrink-0" />
           </div>
           <div className="flex items-center p-3 rounded-lg bg-sidebar-hover">
-            <div className="w-2 h-2 bg-warning rounded-full mr-3"></div>
-            <div className="flex-1">
-              <p className="text-sm text-foreground">
+            <div className="w-2 h-2 bg-warning rounded-full mr-3 flex-shrink-0"></div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm text-foreground truncate">
                 Pending verification request
               </p>
               <p className="text-xs text-muted-foreground">15 minutes ago</p>
             </div>
-            <Clock className="w-4 h-4 text-warning" />
+            <Clock className="w-4 h-4 text-warning flex-shrink-0" />
           </div>
           <div className="flex items-center p-3 rounded-lg bg-sidebar-hover">
-            <div className="w-2 h-2 bg-primary rounded-full mr-3"></div>
-            <div className="flex-1">
-              <p className="text-sm text-foreground">New order received</p>
+            <div className="w-2 h-2 bg-primary rounded-full mr-3 flex-shrink-0"></div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm text-foreground truncate">
+                New order received
+              </p>
               <p className="text-xs text-muted-foreground">1 hour ago</p>
             </div>
-            <ShoppingCart className="w-4 h-4 text-primary" />
+            <ShoppingCart className="w-4 h-4 text-primary flex-shrink-0" />
           </div>
           <div className="flex items-center p-3 rounded-lg bg-sidebar-hover">
-            <div className="w-2 h-2 bg-danger rounded-full mr-3"></div>
-            <div className="flex-1">
-              <p className="text-sm text-foreground">
-                Wallet withdrawal request
+            <div className="w-2 h-2 bg-danger rounded-full mr-3 flex-shrink-0"></div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm text-foreground truncate">
+                Withdrawal request
               </p>
               <p className="text-xs text-muted-foreground">2 hours ago</p>
             </div>
-            <AlertCircle className="w-4 h-4 text-danger" />
+            <Wallet className="w-4 h-4 text-danger flex-shrink-0" />
           </div>
         </div>
       </motion.div>

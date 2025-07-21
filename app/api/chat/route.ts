@@ -7,9 +7,25 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { senderId, senderRole, receiverId, message, image } = body;
 
+    console.log("Chat API POST request:", {
+      senderId,
+      senderRole,
+      receiverId,
+      messageLength: message?.length || 0,
+      hasImage: !!image,
+    });
+
     if (!senderId || !senderRole || !receiverId) {
       return NextResponse.json(
         { error: "Missing required fields" },
+        { status: 400 }
+      );
+    }
+
+    // Validate senderRole
+    if (!["seller", "admin"].includes(senderRole)) {
+      return NextResponse.json(
+        { error: "Invalid senderRole. Must be 'seller' or 'admin'" },
         { status: 400 }
       );
     }
@@ -18,6 +34,14 @@ export async function POST(request: NextRequest) {
 
     // Ensure message field is never empty - use a placeholder for image-only messages
     const messageText = message?.trim() || (image ? "[Image]" : "");
+
+    // Additional validation: ensure we have either a message or an image
+    if (!messageText && !image) {
+      return NextResponse.json(
+        { error: "Message or image is required" },
+        { status: 400 }
+      );
+    }
 
     const savedMessage = await SupportMessage.create({
       senderId,
