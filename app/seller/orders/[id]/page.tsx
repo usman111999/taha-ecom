@@ -13,8 +13,6 @@ import {
   Phone,
   MapPin,
   Calendar,
-  Eye,
-  EyeOff,
   Clock,
   CheckCircle,
   Truck,
@@ -49,46 +47,32 @@ export default function SellerOrderDetailsPage() {
   const router = useRouter();
   const [order, setOrder] = useState<OrderDetails | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [showUnmaskedInfo, setShowUnmaskedInfo] = useState(false);
 
   const maskCustomerInfo = (name: string) => {
-    if (!showUnmaskedInfo) {
-      const parts = name.split(" ");
-      return parts
-        .map((part) => part.charAt(0) + "*".repeat(part.length - 1))
-        .join(" ");
-    }
-    return name;
+    const parts = name.split(" ");
+    return parts
+      .map((part) => part.charAt(0) + "*".repeat(part.length - 1))
+      .join(" ");
   };
 
   const maskEmail = (email: string) => {
-    if (!showUnmaskedInfo) {
-      const [username, domain] = email.split("@");
-      const maskedUsername =
-        username.charAt(0) + "*".repeat(username.length - 1);
-      return `${maskedUsername}@${domain}`;
-    }
-    return email;
+    const [username, domain] = email.split("@");
+    const maskedUsername = username.charAt(0) + "*".repeat(username.length - 1);
+    return `${maskedUsername}@${domain}`;
   };
 
   const maskPhone = (phone: string) => {
-    if (!showUnmaskedInfo) {
-      return phone.replace(/\d(?=\d{4})/g, "*");
-    }
-    return phone;
+    return phone.replace(/\d(?=\d{4})/g, "*");
   };
 
   const maskAddress = (address: string) => {
-    if (!showUnmaskedInfo) {
-      const words = address.split(" ");
-      return words
-        .map((word, index) => {
-          if (index < 2) return word;
-          return word.charAt(0) + "*".repeat(word.length - 1);
-        })
-        .join(" ");
-    }
-    return address;
+    const words = address.split(" ");
+    return words
+      .map((word, index) => {
+        if (index < 2) return word;
+        return word.charAt(0) + "*".repeat(word.length - 1);
+      })
+      .join(" ");
   };
 
   const fetchOrderDetails = useCallback(async () => {
@@ -368,22 +352,6 @@ export default function SellerOrderDetailsPage() {
               <h2 className="text-lg font-semibold text-foreground">
                 Customer Information
               </h2>
-              <button
-                onClick={() => setShowUnmaskedInfo(!showUnmaskedInfo)}
-                className="flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors"
-              >
-                {showUnmaskedInfo ? (
-                  <>
-                    <EyeOff className="w-4 h-4 mr-1" />
-                    Hide Details
-                  </>
-                ) : (
-                  <>
-                    <Eye className="w-4 h-4 mr-1" />
-                    Show Details
-                  </>
-                )}
-              </button>
             </div>
           </div>
           <div className="p-6 space-y-4">

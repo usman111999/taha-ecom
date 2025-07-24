@@ -8,8 +8,6 @@ import {
   DollarSign,
   TrendingUp,
   Clock,
-  Eye,
-  EyeOff,
   Wallet,
 } from "lucide-react";
 import DashboardLayout from "@/components/DashboardLayout";
@@ -54,7 +52,6 @@ function SellerDashboard() {
   });
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [showMaskedInfo, setShowMaskedInfo] = useState(false);
 
   useEffect(() => {
     setActiveTab(searchParams?.get("tab") || "dashboard");
@@ -88,13 +85,10 @@ function SellerDashboard() {
   };
 
   const maskCustomerInfo = (name: string) => {
-    if (!showMaskedInfo) {
-      const parts = name.split(" ");
-      return parts
-        .map((part) => part.charAt(0) + "*".repeat(part.length - 1))
-        .join(" ");
-    }
-    return name;
+    const parts = name.split(" ");
+    return parts
+      .map((part) => part.charAt(0) + "*".repeat(part.length - 1))
+      .join(" ");
   };
 
   const getStatusChipStyle = (status: string) => {
@@ -269,7 +263,7 @@ function SellerDashboard() {
           </div>
 
           {/* Privacy Toggle */}
-          <div className="mb-6 sm:mb-8">
+          {/* <div className="mb-6 sm:mb-8">
             <div className="card p-4 sm:p-6">
               <div className="flex items-center justify-between">
                 <div>
@@ -297,7 +291,7 @@ function SellerDashboard() {
                 </button>
               </div>
             </div>
-          </div>
+          </div> */}
 
           {/* Recent Orders */}
           <motion.div

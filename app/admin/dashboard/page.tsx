@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
+import { useRouter } from "next/navigation";
 import {
   Users,
   Package,
@@ -25,6 +26,7 @@ interface DashboardStats {
 }
 
 export default function AdminDashboard() {
+  const router = useRouter();
   const [stats, setStats] = useState<DashboardStats>({
     totalSellers: 0,
     pendingVerifications: 0,
@@ -153,25 +155,37 @@ export default function AdminDashboard() {
           Quick Actions
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <button className="flex items-center p-3 sm:p-4 rounded-lg bg-sidebar-hover hover:bg-accent transition-colors text-left">
+          <button
+            onClick={() => router.push("/admin/products")}
+            className="flex items-center p-3 sm:p-4 rounded-lg bg-sidebar-hover hover:bg-accent transition-colors text-left"
+          >
             <Package className="w-4 h-4 sm:w-5 sm:h-5 text-primary mr-2 sm:mr-3 flex-shrink-0" />
             <span className="text-sm sm:text-base text-foreground">
-              Add Product
+              Products Management
             </span>
           </button>
-          <button className="flex items-center p-3 sm:p-4 rounded-lg bg-sidebar-hover hover:bg-accent transition-colors text-left">
+          <button
+            onClick={() => router.push("/admin/sellers")}
+            className="flex items-center p-3 sm:p-4 rounded-lg bg-sidebar-hover hover:bg-accent transition-colors text-left"
+          >
             <Users className="w-4 h-4 sm:w-5 sm:h-5 text-primary mr-2 sm:mr-3 flex-shrink-0" />
             <span className="text-sm sm:text-base text-foreground">
               Verify Sellers
             </span>
           </button>
-          <button className="flex items-center p-3 sm:p-4 rounded-lg bg-sidebar-hover hover:bg-accent transition-colors text-left">
+          <button
+            onClick={() => router.push("/admin/orders")}
+            className="flex items-center p-3 sm:p-4 rounded-lg bg-sidebar-hover hover:bg-accent transition-colors text-left"
+          >
             <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5 text-primary mr-2 sm:mr-3 flex-shrink-0" />
             <span className="text-sm sm:text-base text-foreground">
               View Orders
             </span>
           </button>
-          <button className="flex items-center p-3 sm:p-4 rounded-lg bg-sidebar-hover hover:bg-accent transition-colors text-left">
+          <button
+            onClick={() => router.push("/admin/wallet")}
+            className="flex items-center p-3 sm:p-4 rounded-lg bg-sidebar-hover hover:bg-accent transition-colors text-left"
+          >
             <Wallet className="w-4 h-4 sm:w-5 sm:h-5 text-primary mr-2 sm:mr-3 flex-shrink-0" />
             <span className="text-sm sm:text-base text-foreground">
               Funding Requests

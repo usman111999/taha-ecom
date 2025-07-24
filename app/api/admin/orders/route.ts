@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
 
     // Calculate totals
     const totalAmount = product.price * quantity;
-    const commission = totalAmount * 0.1; // 10% commission
+    const commission = totalAmount * 0.2; // 20% commission
 
     const order = new Order({
       sellerId,

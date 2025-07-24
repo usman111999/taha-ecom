@@ -15,8 +15,18 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Essbyebay Store Platform",
-  description: "Admin-managed Essbyebay Store platform for sellers",
+  title: "Essbyebay",
+  description: "Essbyebay - Admin-managed ecommerce platform for sellers",
+  openGraph: {
+    title: "Essbyebay",
+    description: "Essbyebay - Admin-managed ecommerce platform for sellers",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Essbyebay",
+    description: "Essbyebay - Admin-managed ecommerce platform for sellers",
+  },
 };
 
 export default function RootLayout({

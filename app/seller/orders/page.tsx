@@ -8,7 +8,6 @@ import {
   Package,
   Search,
   Eye,
-  EyeOff,
   Truck,
   CheckCircle,
   Clock,
@@ -56,7 +55,7 @@ export default function SellerOrdersPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [showMaskedInfo, setShowMaskedInfo] = useState(false);
+
   const [processingOrder, setProcessingOrder] = useState<string | null>(null);
   const [showInsufficientFundsModal, setShowInsufficientFundsModal] =
     useState(false);
@@ -177,23 +176,16 @@ export default function SellerOrdersPage() {
   };
 
   const maskCustomerInfo = (name: string) => {
-    if (!showMaskedInfo) {
-      const parts = name.split(" ");
-      return parts
-        .map((part) => part.charAt(0) + "*".repeat(part.length - 1))
-        .join(" ");
-    }
-    return name;
+    const parts = name.split(" ");
+    return parts
+      .map((part) => part.charAt(0) + "*".repeat(part.length - 1))
+      .join(" ");
   };
 
   const maskEmail = (email: string) => {
-    if (!showMaskedInfo) {
-      const [username, domain] = email.split("@");
-      const maskedUsername =
-        username.charAt(0) + "*".repeat(username.length - 1);
-      return `${maskedUsername}@${domain}`;
-    }
-    return email;
+    const [username, domain] = email.split("@");
+    const maskedUsername = username.charAt(0) + "*".repeat(username.length - 1);
+    return `${maskedUsername}@${domain}`;
   };
 
   const handleProceedOrder = (orderId: string) => {
@@ -505,7 +497,7 @@ export default function SellerOrdersPage() {
               <option value="delivered">Delivered</option>
             </select>
           </div>
-          <button
+          {/* <button
             onClick={() => setShowMaskedInfo(!showMaskedInfo)}
             className="flex items-center gap-2 px-4 py-2 bg-sidebar-hover hover:bg-accent rounded-lg transition-colors"
           >
@@ -520,7 +512,7 @@ export default function SellerOrdersPage() {
                 Show Details
               </>
             )}
-          </button>
+          </button> */}
           <button
             onClick={() => {
               console.log("Manual refresh clicked");

@@ -638,11 +638,11 @@ export default function HomePage() {
                   <ArrowRight className="w-5 h-5 ml-2" />
                 </button>
               </Link>
-              <Link href="/store" className="w-full sm:w-auto">
+              {/* <Link href="/store" className="w-full sm:w-auto">
                 <button className="w-full sm:w-auto px-8 py-4 bg-secondary text-white rounded-xl font-semibold hover:bg-secondary/90 transition-all transform hover:scale-105 shadow-lg">
                   Browse Store
                 </button>
-              </Link>
+              </Link> */}
             </div>
           </motion.div>
         </div>

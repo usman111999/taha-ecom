@@ -455,9 +455,9 @@ export default function SellerWalletPage() {
               <p className="text-2xl font-bold text-foreground">
                 {formatCurrency(walletData.pendingBalance)}
               </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                After 10% commission addition
-              </p>
+              {/* <p className="text-xs text-muted-foreground mt-1">
+                After 20% commission addition
+              </p> */}
             </div>
           </div>
         </div>
