@@ -1,4 +1,4 @@
-# Essbyebay Store Platform
+# Essbyebay Platform
 
 A comprehensive admin-managed eCommerce platform built with Next.js, MongoDB, and Tailwind CSS. This platform allows admins to manage products and sellers, while sellers can pick products from a global catalog and earn commissions.
 

@@ -49,11 +49,11 @@ export default function HomePage() {
               <Sparkles className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
             </motion.div>
             <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-foreground mb-4 sm:mb-6">
-              Essbyebay Store
+              Ess By Ebay
             </h1>
             <p className="text-lg sm:text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed mb-6 sm:mb-8 px-4">
-              The ultimate admin-managed Essbyebay Store platform where sellers
-              focus on what they do best - growing their business
+              The ultimate admin-managed Essbyebay platform where sellers focus
+              on what they do best - growing their business
             </p>
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -138,7 +138,7 @@ export default function HomePage() {
             className="text-center mb-12 sm:mb-16"
           >
             <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-4 sm:mb-6">
-              Why Choose Essbyebay Store?
+              Why Choose Essbyebay?
             </h2>
             <p className="text-base sm:text-lg text-muted-foreground max-w-3xl mx-auto px-4">
               Our platform combines the best of both worlds - powerful admin
@@ -559,7 +559,7 @@ export default function HomePage() {
                   image:
                     "https://images.unsplash.com/photo-1494790108755-2616b612b786?w=150&h=150&fit=crop&crop=face",
                   quote:
-                    "Essbyebay Store has revolutionized how we reach our customers. Their platform is seamless and the results speak for themselves.",
+                    "Essbyebay has revolutionized how we reach our customers. Their platform is seamless and the results speak for themselves.",
                 },
                 {
                   name: "Michael Chen",
@@ -568,7 +568,7 @@ export default function HomePage() {
                   image:
                     "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face",
                   quote:
-                    "The quality of service and attention to detail is outstanding. Our partnership with Essbyebay Store has exceeded all expectations.",
+                    "The quality of service and attention to detail is outstanding. Our partnership with Essbyebay has exceeded all expectations.",
                 },
                 {
                   name: "Emily Rodriguez",
@@ -577,7 +577,7 @@ export default function HomePage() {
                   image:
                     "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop&crop=face",
                   quote:
-                    "Working with Essbyebay Store has been a game-changer for our brand. The platform's capabilities are truly impressive.",
+                    "Working with Essbyebay has been a game-changer for our brand. The platform's capabilities are truly impressive.",
                 },
               ].map((testimonial, index) => (
                 <motion.div
@@ -628,8 +628,8 @@ export default function HomePage() {
               Ready to Start Your Journey?
             </h2>
             <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto mb-8 sm:mb-12 px-4">
-              Join thousands of successful sellers who trust Essbyebay Store to
-              grow their business
+              Join thousands of successful sellers who trust Essbyebay to grow
+              their business
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link href="/auth/signin" className="w-full sm:w-auto">
@@ -656,11 +656,11 @@ export default function HomePage() {
               <div className="flex items-center justify-center md:justify-start mb-4">
                 <Sparkles className="w-6 h-6 text-primary mr-2" />
                 <span className="text-xl font-bold text-foreground">
-                  Essbyebay Store
+                  Essbyebay
                 </span>
               </div>
               <p className="text-sm text-muted-foreground">
-                Empowering sellers with the best Essbyebay Store platform
+                Empowering sellers with the best Essbyebay platform
               </p>
             </div>
 
@@ -747,7 +747,7 @@ export default function HomePage() {
 
           <div className="border-t border-border mt-8 pt-8 text-center">
             <p className="text-sm text-muted-foreground">
-              © 2024 Essbyebay Store. All rights reserved.
+              © 2024 Essbyebay. All rights reserved.
             </p>
           </div>
         </div>

@@ -128,7 +128,7 @@ export default function Store() {
               <ShoppingBag className="w-6 h-6 sm:w-8 sm:h-8 text-primary mr-2 sm:mr-3" />
               <div>
                 <h1 className="text-lg sm:text-2xl font-bold text-foreground">
-                  Essbyebay Store
+                  Essbyebay
                 </h1>
                 <p className="text-xs sm:text-sm text-muted-foreground hidden sm:block">
                   Discover amazing products from verified sellers

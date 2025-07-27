@@ -1,7 +1,7 @@
 # Responsive Improvements Summary
 
 ## Overview
-This document outlines all the responsive improvements made to the Essbyebay Store platform to ensure it works perfectly on all devices while maintaining full functionality.
+This document outlines all the responsive improvements made to the Essbyebay platform to ensure it works perfectly on all devices while maintaining full functionality.
 
 ## Key Improvements Made
 

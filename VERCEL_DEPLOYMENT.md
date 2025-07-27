@@ -1,4 +1,4 @@
-# 🚀 Vercel Deployment Guide - Essbyebay Store Platform
+# 🚀 Vercel Deployment Guide - Essbyebay Platform
 
 ## ✅ **Vercel Support Confirmed**
 
@@ -262,7 +262,7 @@ vercel env add MONGODB_URI
 
 ## 🎉 **Success!**
 
-Once deployed, your Essbyebay Store platform will be:
+Once deployed, your Essbyebay platform will be:
 - ✅ **Globally accessible** via CDN
 - ✅ **Real-time chat** working
 - ✅ **Mobile responsive** on all devices
