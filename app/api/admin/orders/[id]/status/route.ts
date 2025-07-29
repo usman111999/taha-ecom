@@ -43,8 +43,8 @@ export async function PUT(
         );
       }
 
-      // Calculate commission (20% of total amount)
-      const commission = order.totalAmount * 0.2;
+      // Calculate commission (15% of total amount)
+      const commission = order.totalAmount * 0.15;
       const sellerAmount = order.totalAmount + commission;
 
       // Transfer from pending to available (pending contains product + commission)

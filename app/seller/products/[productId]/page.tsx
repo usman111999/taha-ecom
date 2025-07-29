@@ -12,7 +12,7 @@ interface Product {
   description: string;
   price: number;
   category: string;
-  image_url: string;
+  image: string;
   images: string[];
   product_url: string;
   availability: string;
@@ -53,6 +53,17 @@ export default function SellerProductDetail() {
 
   useEffect(() => {
     if (!product) return;
+
+    // Set the main image immediately when product loads
+    const availableImages = [
+      product.image,
+      ...(product.images || []).filter((img) => img !== product.image),
+    ].filter(Boolean);
+
+    if (availableImages.length > 0) {
+      setMainImage(availableImages[0]);
+    }
+
     // Check if product is in seller's store by calling backend
     const checkInStore = async () => {
       try {
@@ -68,8 +79,6 @@ export default function SellerProductDetail() {
         }
       } catch {
         setInStore(false);
-      } finally {
-        setMainImage(product.image_url);
       }
     };
     checkInStore();
@@ -101,32 +110,43 @@ export default function SellerProductDetail() {
         <div className="w-full max-w-6xl">
           <div className="flex flex-col md:flex-row gap-8">
             <div className="flex-1">
-              <Image
-                src={mainImage || ""}
-                alt={product?.title || ""}
-                width={400}
-                height={300}
-                className="w-full h-96 object-contain rounded-lg border mb-4 bg-zinc-100"
-              />
+              {mainImage ? (
+                <Image
+                  src={mainImage}
+                  alt={product?.title || "Product image"}
+                  width={400}
+                  height={300}
+                  className="w-full h-96 object-contain rounded-lg border mb-4 bg-zinc-100"
+                />
+              ) : (
+                <div className="w-full h-96 bg-zinc-100 rounded-lg border mb-4 flex items-center justify-center">
+                  <p className="text-zinc-500">No image available</p>
+                </div>
+              )}
               <div className="flex gap-2 overflow-x-auto">
                 {[
-                  product?.image_url || "",
+                  product?.image,
                   ...((product?.images || []).filter(
-                    (img) => img !== product?.image_url
+                    (img) => img !== product?.image
                   ) as string[]),
-                ].map((img, i) => (
-                  <Image
-                    key={i}
-                    src={img || ""}
-                    alt={product?.title + " image " + (i + 1)}
-                    width={96}
-                    height={96}
-                    className={`w-24 h-24 object-cover rounded border cursor-pointer transition-all duration-150 ${
-                      mainImage === img ? "ring-2 ring-green-500" : ""
-                    }`}
-                    onClick={() => setMainImage(img)}
-                  />
-                ))}
+                ]
+                  .filter(Boolean)
+                  .map((img, i) => (
+                    <Image
+                      key={i}
+                      src={img!}
+                      alt={
+                        product?.title + " image " + (i + 1) ||
+                        "Product thumbnail"
+                      }
+                      width={96}
+                      height={96}
+                      className={`w-24 h-24 object-cover rounded border cursor-pointer transition-all duration-150 ${
+                        mainImage === img ? "ring-2 ring-green-500" : ""
+                      }`}
+                      onClick={() => setMainImage(img)}
+                    />
+                  ))}
               </div>
             </div>
             <div className="flex-1">

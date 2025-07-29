@@ -114,8 +114,8 @@ export async function POST(
       );
     }
 
-    // Calculate commission (20% of total amount)
-    const commission = order.totalAmount * 0.2;
+    // Calculate commission (15% of total amount)
+    const commission = order.totalAmount * 0.15;
     const sellerAmount = order.totalAmount + commission;
 
     // Deduct product amount from available balance

@@ -359,7 +359,7 @@ export default function AdminOrderDetailsPage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="text-sm text-muted-foreground">
-                    Commission (20%)
+                    Commission (15%)
                   </div>
                   <div className="text-lg font-bold text-success">
                     {formatCurrency(order.commission)}
