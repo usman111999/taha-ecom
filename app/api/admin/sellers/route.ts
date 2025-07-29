@@ -13,9 +13,9 @@ export async function GET() {
 
     await dbConnect();
 
-    const sellers = await User.find({ role: "seller" }).select(
-      "-idImageFront -idImageBack"
-    );
+    const sellers = await User.find({ role: "seller" })
+      .select("-idImageFront -idImageBack")
+      .sort({ createdAt: -1 }); // Sort by most recent first
 
     // Add shorter caching headers to ensure real-time updates
     const response = NextResponse.json(sellers);

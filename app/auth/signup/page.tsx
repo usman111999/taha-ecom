@@ -12,8 +12,10 @@ export default function SignUpPage() {
     email: "",
     password: "",
     confirmPassword: "",
+    username: "",
     storeName: "",
     transactionPin: "",
+    referralCode: "",
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -89,8 +91,10 @@ export default function SignUpPage() {
       const formDataToSend = new FormData();
       formDataToSend.append("email", formData.email);
       formDataToSend.append("password", formData.password);
+      formDataToSend.append("username", formData.username);
       formDataToSend.append("storeName", formData.storeName);
       formDataToSend.append("transactionPin", formData.transactionPin);
+      formDataToSend.append("referralCode", formData.referralCode);
       formDataToSend.append("idImageFront", idImageFront);
       formDataToSend.append("idImageBack", idImageBack);
 
@@ -164,6 +168,28 @@ export default function SignUpPage() {
                 className="input w-full px-4 py-3 focus:ring-2 focus:ring-primary focus:border-transparent"
                 placeholder="Enter your store name"
               />
+            </div>
+
+            <div>
+              <label
+                htmlFor="username"
+                className="block text-sm font-medium text-foreground mb-2"
+              >
+                Username
+              </label>
+              <input
+                id="username"
+                name="username"
+                type="text"
+                value={formData.username}
+                onChange={handleInputChange}
+                required
+                className="input w-full px-4 py-3 focus:ring-2 focus:ring-primary focus:border-transparent"
+                placeholder="Enter your username"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                This will be your unique identifier on the platform
+              </p>
             </div>
 
             <div>
@@ -267,6 +293,29 @@ export default function SignUpPage() {
                 className="input w-full px-4 py-3 focus:ring-2 focus:ring-primary focus:border-transparent"
                 placeholder="Enter 4-digit PIN"
               />
+            </div>
+
+            <div>
+              <label
+                htmlFor="referralCode"
+                className="block text-sm font-medium text-foreground mb-2"
+              >
+                Referral Code
+              </label>
+              <input
+                id="referralCode"
+                name="referralCode"
+                type="text"
+                value={formData.referralCode}
+                onChange={handleInputChange}
+                required
+                maxLength={6}
+                className="input w-full px-4 py-3 focus:ring-2 focus:ring-primary focus:border-transparent"
+                placeholder="Enter 6-digit referral code"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                You need a valid referral code to register as a seller
+              </p>
             </div>
 
             {/* Identity Verification Section */}

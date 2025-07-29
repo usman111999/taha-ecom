@@ -25,6 +25,7 @@ interface Seller {
   password?: string;
   plainPassword?: string;
   transactionPin?: string;
+  username?: string;
   storeName: string;
   idImage?: string;
   verificationStatus: "pending" | "verified" | "rejected";
@@ -98,6 +99,8 @@ export default function AdminSellersPage() {
       year: "numeric",
       month: "short",
       day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
     });
   };
 
@@ -119,7 +122,9 @@ export default function AdminSellersPage() {
   const filteredSellers = sellers.filter((seller) => {
     const matchesSearch =
       seller.storeName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      seller.email.toLowerCase().includes(searchTerm.toLowerCase());
+      seller.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (seller.username &&
+        seller.username.toLowerCase().includes(searchTerm.toLowerCase()));
     const matchesStatus =
       statusFilter === "all" || seller.verificationStatus === statusFilter;
     return matchesSearch && matchesStatus;
@@ -219,7 +224,7 @@ export default function AdminSellersPage() {
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5" />
               <input
                 type="text"
-                placeholder="Search sellers by store name or email..."
+                placeholder="Search sellers by store name, email, or username..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="input w-full pl-10 pr-4 py-2"
@@ -259,9 +264,15 @@ export default function AdminSellersPage() {
       >
         <div className="card overflow-hidden">
           <div className="p-6 border-b border-border">
-            <h2 className="text-lg font-semibold text-foreground">
-              Seller Verification Requests
-            </h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-foreground">
+                Seller Verification Requests
+              </h2>
+              <div className="text-xs text-muted-foreground flex items-center gap-1">
+                <Calendar className="w-3 h-3" />
+                Sorted by most recent
+              </div>
+            </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full">
@@ -285,71 +296,90 @@ export default function AdminSellersPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {filteredSellers.map((seller) => (
-                  <tr
-                    key={seller._id}
-                    className="hover:bg-sidebar-hover transition-colors"
-                  >
-                    <td className="px-6 py-4">
-                      <div className="flex items-center">
-                        <div className="w-10 h-10 bg-primary/20 rounded-lg flex items-center justify-center">
-                          <Store className="w-5 h-5 text-primary" />
-                        </div>
-                        <div className="ml-3">
-                          <div className="text-sm font-medium text-foreground">
-                            {seller.storeName}
+                {filteredSellers.map((seller) => {
+                  const isRecent =
+                    new Date(seller.createdAt) >
+                    new Date(Date.now() - 24 * 60 * 60 * 1000);
+                  return (
+                    <tr
+                      key={seller._id}
+                      className={`hover:bg-sidebar-hover transition-colors ${
+                        isRecent ? "bg-primary/5" : ""
+                      }`}
+                    >
+                      <td className="px-6 py-4">
+                        <div className="flex items-center">
+                          <div className="w-10 h-10 bg-primary/20 rounded-lg flex items-center justify-center">
+                            <Store className="w-5 h-5 text-primary" />
                           </div>
-                          <div className="text-sm text-muted-foreground">
-                            Store ID: {seller._id.slice(-8)}
+                          <div className="ml-3">
+                            <div className="flex items-center gap-2">
+                              <div className="text-sm font-medium text-foreground">
+                                {seller.storeName}
+                              </div>
+                              {isRecent && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary text-white">
+                                  NEW
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-sm text-muted-foreground">
+                              Store ID: {seller._id.slice(-8)}
+                            </div>
+                            {seller.username && (
+                              <div className="text-sm text-muted-foreground">
+                                @{seller.username}
+                              </div>
+                            )}
                           </div>
                         </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center">
-                        <Mail className="w-4 h-4 text-muted-foreground mr-2" />
-                        <div>
-                          <div className="text-sm font-medium text-foreground">
-                            {seller.email}
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center">
+                          <Mail className="w-4 h-4 text-muted-foreground mr-2" />
+                          <div>
+                            <div className="text-sm font-medium text-foreground">
+                              {seller.email}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(
-                          seller.verificationStatus
-                        )}`}
-                      >
-                        {getStatusIcon(seller.verificationStatus)}
-                        <span className="ml-1 capitalize">
-                          {seller.verificationStatus}
-                        </span>
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center">
-                        <Calendar className="w-4 h-4 text-muted-foreground mr-2" />
-                        <div className="text-sm text-foreground">
-                          {formatDate(seller.createdAt)}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex space-x-2">
-                        <button
-                          onClick={() =>
-                            router.push(`/admin/sellers/${seller._id}`)
-                          }
-                          className="flex items-center gap-2 px-3 py-1.5 bg-primary/20 text-primary rounded-lg hover:bg-primary/30 transition-colors"
+                      </td>
+                      <td className="px-6 py-4">
+                        <span
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(
+                            seller.verificationStatus
+                          )}`}
                         >
-                          <Eye className="w-4 h-4" />
-                          View Details
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                          {getStatusIcon(seller.verificationStatus)}
+                          <span className="ml-1 capitalize">
+                            {seller.verificationStatus}
+                          </span>
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center">
+                          <Calendar className="w-4 h-4 text-muted-foreground mr-2" />
+                          <div className="text-sm text-foreground">
+                            {formatDate(seller.createdAt)}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex space-x-2">
+                          <button
+                            onClick={() =>
+                              router.push(`/admin/sellers/${seller._id}`)
+                            }
+                            className="flex items-center gap-2 px-3 py-1.5 bg-primary/20 text-primary rounded-lg hover:bg-primary/30 transition-colors"
+                          >
+                            <Eye className="w-4 h-4" />
+                            View Details
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

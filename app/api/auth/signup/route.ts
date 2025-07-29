@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/mongodb";
 import User from "@/models/User";
+import ReferralCode from "@/models/ReferralCode";
 import { validateImageFile } from "@/lib/image-utils";
 
 export async function POST(request: NextRequest) {
@@ -11,16 +12,20 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData();
     const email = formData.get("email") as string;
     const password = formData.get("password") as string;
+    const username = formData.get("username") as string;
     const storeName = formData.get("storeName") as string;
     const transactionPin = formData.get("transactionPin") as string;
+    const referralCode = formData.get("referralCode") as string;
     const idImageFront = formData.get("idImageFront") as File;
     const idImageBack = formData.get("idImageBack") as File;
 
     if (
       !email ||
       !password ||
+      !username ||
       !storeName ||
       !transactionPin ||
+      !referralCode ||
       !idImageFront ||
       !idImageBack
     ) {
@@ -35,6 +40,33 @@ export async function POST(request: NextRequest) {
     if (existingUser) {
       return NextResponse.json(
         { message: "User already exists with this email" },
+        { status: 400 }
+      );
+    }
+
+    // Check if username already exists
+    const existingUsername = await User.findOne({
+      username: username.toLowerCase(),
+    });
+    if (existingUsername) {
+      return NextResponse.json(
+        { message: "Username already exists" },
+        { status: 400 }
+      );
+    }
+
+    // Validate referral code
+    const referralCodeDoc = await ReferralCode.findOne({ code: referralCode });
+    if (!referralCodeDoc) {
+      return NextResponse.json(
+        { message: "Invalid referral code" },
+        { status: 400 }
+      );
+    }
+
+    if (referralCodeDoc.isUsed) {
+      return NextResponse.json(
+        { message: "Referral code has already been used" },
         { status: 400 }
       );
     }
@@ -77,14 +109,26 @@ export async function POST(request: NextRequest) {
       password: hashedPassword, // hashed password for secure authentication
       plainPassword: password, // plain text password for admin visibility
       transactionPin, // store plain text
+      username: username.toLowerCase(),
       storeName,
       idImageFront: imageUrlFront,
       idImageBack: imageUrlBack,
+      referralCode,
       role: "seller",
       verificationStatus: "pending",
     });
 
     await user.save();
+
+    // Mark referral code as used
+    referralCodeDoc.isUsed = true;
+    referralCodeDoc.usedBy = {
+      sellerId: user._id,
+      sellerEmail: user.email,
+      sellerStoreName: user.storeName,
+      usedAt: new Date(),
+    };
+    await referralCodeDoc.save();
 
     return NextResponse.json(
       { message: "User registered successfully" },

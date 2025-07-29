@@ -24,6 +24,7 @@ interface Seller {
   email: string;
   plainPassword?: string;
   transactionPin?: string;
+  username?: string;
   storeName: string;
   verificationStatus: "pending" | "verified" | "rejected";
   rejectionReason?: string;
@@ -284,6 +285,16 @@ export default function AdminSellerDetailPage() {
                     {seller.storeName}
                   </p>
                 </div>
+                {seller.username && (
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">
+                      Username
+                    </label>
+                    <p className="text-foreground font-medium">
+                      @{seller.username}
+                    </p>
+                  </div>
+                )}
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">
                     Email Address

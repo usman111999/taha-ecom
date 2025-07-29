@@ -6,11 +6,13 @@ export interface IUser extends mongoose.Document {
   plainPassword?: string; // plain text password for admin visibility
   transactionPin?: string; // plain text, required for sellers
   role: "admin" | "seller";
+  username?: string; // username for sellers
   storeName?: string;
   idImageFront?: string;
   idImageBack?: string;
   verificationStatus: "pending" | "verified" | "rejected";
   rejectionReason?: string;
+  referralCode?: string; // Referral code used during signup
   createdAt: Date;
   updatedAt: Date;
 }
@@ -44,6 +46,15 @@ const userSchema = new mongoose.Schema<IUser>(
       enum: ["admin", "seller"],
       required: true,
     },
+    username: {
+      type: String,
+      required: function () {
+        return this.role === "seller";
+      },
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
     storeName: {
       type: String,
       required: function () {
@@ -69,6 +80,12 @@ const userSchema = new mongoose.Schema<IUser>(
     },
     rejectionReason: {
       type: String,
+    },
+    referralCode: {
+      type: String,
+      required: function () {
+        return this.role === "seller";
+      },
     },
   },
   {

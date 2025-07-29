@@ -18,6 +18,7 @@ import {
   ShoppingBag,
   Settings,
   Headphones,
+  Gift,
 } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 
@@ -144,6 +145,11 @@ export default function Sidebar({
           href: "/admin/sellers?status=pending",
         },
       ],
+    },
+    {
+      label: "Referral Codes",
+      href: "/admin/referral-codes",
+      icon: Gift,
     },
     {
       label: "Wallet",
