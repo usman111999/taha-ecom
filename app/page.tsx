@@ -31,6 +31,32 @@ import Link from "next/link";
 export default function HomePage() {
   return (
     <div className="min-h-screen bg-background">
+      {/* Navigation Header */}
+      <nav className="relative z-50 bg-background/80 backdrop-blur-sm border-b border-border">
+        <div className="container-responsive py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <Sparkles className="w-6 h-6 text-primary" />
+              <span className="text-xl font-bold text-foreground">
+                Essbyebay
+              </span>
+            </div>
+            <div className="flex items-center space-x-4">
+              <Link href="/auth/signin">
+                <button className="px-4 py-2 text-foreground hover:text-primary transition-colors font-medium">
+                  Login
+                </button>
+              </Link>
+              <Link href="/auth/signup">
+                <button className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-all font-medium">
+                  Sign Up
+                </button>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </nav>
+
       {/* Header */}
       <header className="relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-primary/20 via-transparent to-secondary/20"></div>
@@ -64,7 +90,7 @@ export default function HomePage() {
             >
               <Link href="/auth/signin" className="w-full sm:w-auto">
                 <button className="w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-4 bg-primary text-white rounded-xl font-semibold hover:bg-primary/90 transition-all transform hover:scale-105 shadow-lg">
-                  Start Selling Today
+                  Get Started Now
                 </button>
               </Link>
             </motion.div>
@@ -431,7 +457,7 @@ export default function HomePage() {
               },
               {
                 name: "Sony",
-                logo: "https://logoeps.com/wp-content/uploads/2013/05/sony-corporation-vector-logo.png",
+                logo: "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjQwIiB2aWV3Qm94PSIwIDAgMTAwIDQwIiBmaWxsPSJub25lIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgo8dGV4dCB4PSI1MCIgeT0iMjUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNCIgZm9udC13ZWlnaHQ9ImJvbGQiIGZpbGw9IiMzMzMiIHRleHQtYW5jaG9yPSJtaWRkbGUiPlNPTlk8L3RleHQ+Cjwvc3ZnPgo=",
                 bgColor: "bg-white",
                 borderColor: "border-gray-200",
               },
@@ -569,7 +595,7 @@ export default function HomePage() {
                   role: "E-commerce Director",
                   company: "Apple",
                   image:
-                    "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face",
+                    "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTUwIiBoZWlnaHQ9IjE1MCIgdmlld0JveD0iMCAwIDE1MCAxNTAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxNTAiIGhlaWdodD0iMTUwIiBmaWxsPSIjZGRkIi8+CjxjaXJjbGUgY3g9Ijc1IiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjOTk5Ii8+CjxwYXRoIGQ9Ik0yNSAxMjBDMjUgMTIwIDQwIDEwMCA3NSAxMDBDMTEwIDEwMCAxMjUgMTIwIDEyNSAxMjBIMjVaIiBmaWxsPSIjOTk5Ii8+Cjwvc3ZnPgo=",
                   quote:
                     "The quality of service and attention to detail is outstanding. Our partnership with Essbyebay has exceeded all expectations.",
                 },
@@ -578,7 +604,7 @@ export default function HomePage() {
                   role: "Marketing Manager",
                   company: "Samsung",
                   image:
-                    "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop&crop=face",
+                    "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTUwIiBoZWlnaHQ9IjE1MCIgdmlld0JveD0iMCAwIDE1MCAxNTAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxNTAiIGhlaWdodD0iMTUwIiBmaWxsPSIjZGRkIi8+CjxjaXJjbGUgY3g9Ijc1IiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjOTk5Ii8+CjxwYXRoIGQ9Ik0yNSAxMjBDMjUgMTIwIDQwIDEwMCA3NSAxMDBDMTEwIDEwMCAxMjUgMTIwIDEyNSAxMjBIMjVaIiBmaWxsPSIjOTk5Ii8+Cjwvc3ZnPgo=",
                   quote:
                     "Working with Essbyebay has been a game-changer for our brand. The platform's capabilities are truly impressive.",
                 },
@@ -639,15 +665,15 @@ export default function HomePage() {
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link href="/auth/signin" className="w-full sm:w-auto">
                 <button className="w-full sm:w-auto px-8 py-4 bg-primary text-white rounded-xl font-semibold hover:bg-primary/90 transition-all transform hover:scale-105 shadow-lg flex items-center justify-center">
-                  Get Started Now
+                  Login
                   <ArrowRight className="w-5 h-5 ml-2" />
                 </button>
               </Link>
-              {/* <Link href="/store" className="w-full sm:w-auto">
+              <Link href="/auth/signup" className="w-full sm:w-auto">
                 <button className="w-full sm:w-auto px-8 py-4 bg-secondary text-white rounded-xl font-semibold hover:bg-secondary/90 transition-all transform hover:scale-105 shadow-lg">
-                  Browse Store
+                  Sign Up Now
                 </button>
-              </Link> */}
+              </Link>
             </div>
           </motion.div>
         </div>
@@ -684,10 +710,18 @@ export default function HomePage() {
                 </li>
                 <li>
                   <Link
-                    href="/auth/signin"
+                    href="/auth/signup"
                     className="text-muted-foreground hover:text-foreground transition-colors"
                   >
                     Become a Seller
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/auth/signin"
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Login
                   </Link>
                 </li>
                 <li>
@@ -710,6 +744,14 @@ export default function HomePage() {
                     className="text-muted-foreground hover:text-foreground transition-colors"
                   >
                     Seller Dashboard
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/auth/signup"
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Join as Seller
                   </Link>
                 </li>
                 <li>
