@@ -13,6 +13,8 @@ export interface IUser extends mongoose.Document {
   verificationStatus: "pending" | "verified" | "rejected";
   rejectionReason?: string;
   referralCode?: string; // Referral code used during signup
+  rating?: number; // 5-star rating for sellers (1-5)
+  ratingCount?: number; // Number of ratings received
   createdAt: Date;
   updatedAt: Date;
 }
@@ -83,6 +85,22 @@ const userSchema = new mongoose.Schema<IUser>(
     },
     referralCode: {
       type: String,
+      required: function () {
+        return this.role === "seller";
+      },
+    },
+    rating: {
+      type: Number,
+      min: 1,
+      max: 5,
+      default: 5,
+      required: function () {
+        return this.role === "seller";
+      },
+    },
+    ratingCount: {
+      type: Number,
+      default: 0,
       required: function () {
         return this.role === "seller";
       },

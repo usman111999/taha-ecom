@@ -9,7 +9,9 @@ export interface IWalletTransaction extends mongoose.Document {
     | "order_payment"
     | "funding_request"
     | "order_processing"
-    | "order_delivered";
+    | "order_delivered"
+    | "admin_adjustment_add"
+    | "admin_adjustment_deduct";
   amount: number;
   status: "pending" | "approved" | "rejected" | "completed";
   description: string;
@@ -38,6 +40,8 @@ const walletTransactionSchema = new mongoose.Schema<IWalletTransaction>(
         "funding_request",
         "order_processing",
         "order_delivered",
+        "admin_adjustment_add",
+        "admin_adjustment_deduct",
       ],
       required: true,
     },

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import DashboardLayout from "@/components/DashboardLayout";
 import ChatSupport from "@/components/ChatSupport";
+import StarRating from "@/components/StarRating";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 
@@ -22,6 +23,8 @@ interface SellerStats {
   totalEarnings: number;
   availableBalance: number;
   pendingBalance: number;
+  rating?: number;
+  ratingCount?: number;
 }
 
 interface Order {
@@ -292,6 +295,28 @@ function SellerDashboard() {
               </div>
             </div>
           </div> */}
+
+          {/* Seller Rating */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.5 }}
+            className="card p-4 sm:p-6"
+          >
+            <h2 className="text-lg sm:text-xl font-semibold text-foreground mb-4">
+              My Rating
+            </h2>
+            <div className="flex items-center justify-center py-4">
+              <StarRating
+                rating={stats.rating || 5}
+                ratingCount={stats.ratingCount || 0}
+                readonly={true}
+                size="lg"
+                showValue={true}
+                className="justify-center"
+              />
+            </div>
+          </motion.div>
 
           {/* Recent Orders */}
           <motion.div

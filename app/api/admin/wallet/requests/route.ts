@@ -14,7 +14,15 @@ export async function GET() {
     await dbConnect();
 
     const allRequests = await WalletTransaction.find({
-      type: { $in: ["topup", "withdrawal", "funding_request"] },
+      type: {
+        $in: [
+          "topup",
+          "withdrawal",
+          "funding_request",
+          "admin_adjustment_add",
+          "admin_adjustment_deduct",
+        ],
+      },
     })
       .populate("sellerId", "email storeName")
       .sort({ createdAt: -1 });

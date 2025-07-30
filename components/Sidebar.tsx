@@ -45,6 +45,7 @@ export default function Sidebar({
 }: SidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [totalUnseenCount, setTotalUnseenCount] = useState(0);
+  const [totalUnseenOrders, setTotalUnseenOrders] = useState(0);
   const pathname = usePathname();
   const { data: session } = useSession();
 
@@ -68,7 +69,7 @@ export default function Sidebar({
     }
   }, [shouldAnimate]);
 
-  // Fetch total unseen messages count
+  // Fetch total unseen messages and orders count
   useEffect(() => {
     if (!userId) return;
 
@@ -89,10 +90,28 @@ export default function Sidebar({
       }
     };
 
+    const fetchTotalUnseenOrders = async () => {
+      if (userRole !== "seller") return;
+
+      try {
+        const response = await fetch("/api/seller/total-unseen-orders");
+        if (response.ok) {
+          const data = await response.json();
+          setTotalUnseenOrders(data.totalUnseenCount || 0);
+        }
+      } catch (error) {
+        console.error("Failed to fetch total unseen orders:", error);
+      }
+    };
+
     fetchTotalUnseenCount();
+    fetchTotalUnseenOrders();
 
     // Poll for updates every 30 seconds
-    const interval = setInterval(fetchTotalUnseenCount, 30000);
+    const interval = setInterval(() => {
+      fetchTotalUnseenCount();
+      fetchTotalUnseenOrders();
+    }, 30000);
 
     return () => clearInterval(interval);
   }, [userId, userRole]);
@@ -105,15 +124,30 @@ export default function Sidebar({
       }
     };
 
+    const handleOrdersBadgeUpdate = (event: CustomEvent) => {
+      if (event.detail && typeof event.detail.count === "number") {
+        setTotalUnseenOrders(event.detail.count);
+      }
+    };
+
     window.addEventListener(
       "updateSupportBadge",
       handleBadgeUpdate as EventListener
+    );
+
+    window.addEventListener(
+      "updateOrdersBadge",
+      handleOrdersBadgeUpdate as EventListener
     );
 
     return () => {
       window.removeEventListener(
         "updateSupportBadge",
         handleBadgeUpdate as EventListener
+      );
+      window.removeEventListener(
+        "updateOrdersBadge",
+        handleOrdersBadgeUpdate as EventListener
       );
     };
   }, []);
@@ -177,6 +211,7 @@ export default function Sidebar({
       label: "Orders",
       href: "/seller/orders",
       icon: ShoppingCart,
+      showBadge: true,
     },
     {
       label: "Store",
@@ -277,11 +312,23 @@ export default function Sidebar({
                 <div className="relative flex-shrink-0">
                   <item.icon className="w-5 h-5 mr-3" />
                   {/* Badge for Support Chat when not on chat page */}
-                  {item.showBadge && totalUnseenCount > 0 && !isOnChatPage && (
-                    <span className="absolute -top-2 -right-2 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white bg-red-500 rounded-full min-w-[18px] h-[18px]">
-                      {totalUnseenCount > 99 ? "99+" : totalUnseenCount}
-                    </span>
-                  )}
+                  {item.showBadge &&
+                    item.href.includes("/chat") &&
+                    totalUnseenCount > 0 &&
+                    !isOnChatPage && (
+                      <span className="absolute -top-2 -right-2 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white bg-red-500 rounded-full min-w-[18px] h-[18px]">
+                        {totalUnseenCount > 99 ? "99+" : totalUnseenCount}
+                      </span>
+                    )}
+                  {/* Badge for Orders when not on orders page */}
+                  {item.showBadge &&
+                    item.href.includes("/orders") &&
+                    totalUnseenOrders > 0 &&
+                    !pathname?.includes("/orders") && (
+                      <span className="absolute -top-2 -right-2 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white bg-red-500 rounded-full min-w-[18px] h-[18px]">
+                        {totalUnseenOrders > 99 ? "99+" : totalUnseenOrders}
+                      </span>
+                    )}
                 </div>
                 <motion.div
                   initial={shouldAnimate ? { opacity: 0 } : { opacity: 1 }}
@@ -290,11 +337,22 @@ export default function Sidebar({
                 >
                   <span className="truncate">{item.label}</span>
                   {/* Badge for mobile view */}
-                  {item.showBadge && totalUnseenCount > 0 && !isOnChatPage && (
-                    <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white bg-red-500 rounded-full min-w-[18px] h-[18px] flex-shrink-0">
-                      {totalUnseenCount > 99 ? "99+" : totalUnseenCount}
-                    </span>
-                  )}
+                  {item.showBadge &&
+                    item.href.includes("/chat") &&
+                    totalUnseenCount > 0 &&
+                    !isOnChatPage && (
+                      <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white bg-red-500 rounded-full min-w-[18px] h-[18px] flex-shrink-0">
+                        {totalUnseenCount > 99 ? "99+" : totalUnseenCount}
+                      </span>
+                    )}
+                  {item.showBadge &&
+                    item.href.includes("/orders") &&
+                    totalUnseenOrders > 0 &&
+                    !pathname?.includes("/orders") && (
+                      <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white bg-red-500 rounded-full min-w-[18px] h-[18px] flex-shrink-0">
+                        {totalUnseenOrders > 99 ? "99+" : totalUnseenOrders}
+                      </span>
+                    )}
                 </motion.div>
               </Link>
             </div>

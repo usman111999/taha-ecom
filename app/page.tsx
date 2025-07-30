@@ -25,6 +25,7 @@ import {
   Handshake,
   Target,
   CheckCircle,
+  Clock,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -641,6 +642,89 @@ export default function HomePage() {
                   </p>
                 </motion.div>
               ))}
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Contact Section */}
+      <section className="py-12 sm:py-16 lg:py-20 bg-gradient-to-r from-primary/5 to-secondary/5">
+        <div className="container-responsive">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+            className="text-center mb-12 sm:mb-16"
+          >
+            <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-4 sm:mb-6">
+              Get in Touch
+            </h2>
+            <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto px-4">
+              Have questions? We&apos;re here to help. Contact our support team
+              for assistance.
+            </p>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.4 }}
+            className="max-w-2xl mx-auto"
+          >
+            <div className="card p-8 sm:p-12 shadow-xl">
+              <div className="text-center mb-8">
+                <div className="w-16 h-16 gradient-primary rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Mail className="w-8 h-8 text-white" />
+                </div>
+                <h3 className="text-2xl font-bold text-foreground mb-2">
+                  Contact Support
+                </h3>
+                <p className="text-muted-foreground">
+                  Send us an email and we&apos;ll get back to you within 24
+                  hours
+                </p>
+              </div>
+
+              <div className="space-y-6">
+                <div className="flex items-center justify-center space-x-4 p-4 bg-primary/10 rounded-lg">
+                  <Mail className="w-6 h-6 text-primary" />
+                  <span className="text-lg font-medium text-foreground">
+                    support@essbyebay.com
+                  </span>
+                </div>
+
+                <div className="flex justify-center">
+                  <a
+                    href="mailto:support@essbyebay.com?subject=Support Request - Essbyebay"
+                    className="w-full sm:w-auto"
+                  >
+                    <button className="w-full sm:w-auto px-8 py-4 bg-primary text-white rounded-xl font-semibold hover:bg-primary/90 transition-all transform hover:scale-105 shadow-lg flex items-center justify-center">
+                      <Mail className="w-5 h-5 mr-2" />
+                      Send Email
+                    </button>
+                  </a>
+                </div>
+
+                <div className="text-center pt-6 border-t border-border">
+                  <p className="text-sm text-muted-foreground mb-4">
+                    You can also reach us through:
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                    <div className="flex items-center space-x-2">
+                      <Phone className="w-4 h-4 text-primary" />
+                      <span className="text-sm text-muted-foreground">
+                        +1 (555) 123-4567
+                      </span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Clock className="w-4 h-4 text-primary" />
+                      <span className="text-sm text-muted-foreground">
+                        24/7 Support
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </motion.div>
         </div>

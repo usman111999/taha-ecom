@@ -75,6 +75,18 @@ interface WithdrawalRequest {
   processedAt?: string;
 }
 
+interface SellerWithWallet {
+  _id: string;
+  email: string;
+  storeName: string;
+  name: string;
+  wallet: {
+    balance: number;
+    pendingBalance: number;
+    totalEarned: number;
+  };
+}
+
 export default function AdminWalletPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
@@ -95,6 +107,18 @@ export default function AdminWalletPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
+  const [sellersWithWallets, setSellersWithWallets] = useState<
+    SellerWithWallet[]
+  >([]);
+  const [showAdjustmentModal, setShowAdjustmentModal] = useState(false);
+  const [selectedSeller, setSelectedSeller] = useState<SellerWithWallet | null>(
+    null
+  );
+  const [adjustmentAmount, setAdjustmentAmount] = useState("");
+  const [adjustmentAction, setAdjustmentAction] = useState<"add" | "deduct">(
+    "add"
+  );
+  const [adjustmentReason, setAdjustmentReason] = useState("");
 
   useEffect(() => {
     if (status === "loading") return;
@@ -109,10 +133,12 @@ export default function AdminWalletPage() {
 
   const fetchRequests = async () => {
     try {
-      const [walletResponse, withdrawalResponse] = await Promise.all([
-        fetch("/api/admin/wallet/requests"),
-        fetch("/api/admin/wallet/withdrawal-requests"),
-      ]);
+      const [walletResponse, withdrawalResponse, sellersResponse] =
+        await Promise.all([
+          fetch("/api/admin/wallet/requests"),
+          fetch("/api/admin/wallet/withdrawal-requests"),
+          fetch("/api/admin/wallet/adjust-balance"),
+        ]);
 
       if (walletResponse.ok) {
         const data = await walletResponse.json();
@@ -136,6 +162,11 @@ export default function AdminWalletPage() {
         const withdrawalData = await withdrawalResponse.json();
         console.log("Withdrawal requests:", withdrawalData); // Debug log
         setWithdrawalRequests(withdrawalData);
+      }
+
+      if (sellersResponse.ok) {
+        const sellersData = await sellersResponse.json();
+        setSellersWithWallets(sellersData);
       }
     } catch {
       console.error("Error fetching wallet requests");
@@ -232,6 +263,43 @@ export default function AdminWalletPage() {
         setAdminNotes("");
       } else {
         toast.error(`Failed to ${action} withdrawal request`);
+      }
+    } catch {
+      toast.error("An error occurred");
+    }
+  };
+
+  const handleWalletAdjustment = async () => {
+    if (!selectedSeller || !adjustmentAmount || !adjustmentReason) {
+      toast.error("Please fill in all fields");
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/admin/wallet/adjust-balance", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          sellerId: selectedSeller._id,
+          amount: parseFloat(adjustmentAmount),
+          action: adjustmentAction,
+          reason: adjustmentReason,
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        toast.success(data.message);
+        fetchRequests();
+        setShowAdjustmentModal(false);
+        setSelectedSeller(null);
+        setAdjustmentAmount("");
+        setAdjustmentReason("");
+      } else {
+        const errorData = await response.json();
+        toast.error(errorData.error || "Failed to adjust wallet balance");
       }
     } catch {
       toast.error("An error occurred");
@@ -1160,6 +1228,198 @@ export default function AdminWalletPage() {
                 className="btn-secondary flex-1"
               >
                 Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Sellers Wallet Management Section */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, delay: 0.6 }}
+        className="mt-8"
+      >
+        <div className="card overflow-hidden">
+          <div className="p-6 border-b border-border">
+            <h2 className="text-lg font-semibold text-foreground">
+              Seller Wallet Management ({sellersWithWallets.length})
+            </h2>
+            <p className="text-sm text-muted-foreground mt-1">
+              View and manage seller wallet balances
+            </p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-sidebar-hover">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    Seller Info
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    Available Balance
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    Pending Balance
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    Total Earned
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {sellersWithWallets.map((seller) => (
+                  <tr
+                    key={seller._id}
+                    className="hover:bg-sidebar-hover transition-colors"
+                  >
+                    <td className="px-6 py-4">
+                      <div className="flex items-center">
+                        <div className="w-10 h-10 bg-primary/20 rounded-lg flex items-center justify-center">
+                          <User className="w-5 h-5 text-primary" />
+                        </div>
+                        <div className="ml-3">
+                          <div className="text-sm font-medium text-foreground">
+                            {seller.storeName || seller.name}
+                          </div>
+                          <div className="text-sm text-muted-foreground">
+                            {seller.email}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="text-sm font-medium text-foreground">
+                        {formatCurrency(seller.wallet.balance)}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="text-sm font-medium text-foreground">
+                        {formatCurrency(seller.wallet.pendingBalance)}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="text-sm font-medium text-foreground">
+                        {formatCurrency(seller.wallet.totalEarned)}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <button
+                        onClick={() => {
+                          setSelectedSeller(seller);
+                          setShowAdjustmentModal(true);
+                        }}
+                        className="flex items-center gap-2 px-3 py-1.5 bg-primary/20 text-primary rounded-lg hover:bg-primary/30 transition-colors"
+                      >
+                        <Wallet className="w-4 h-4" />
+                        Adjust Balance
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {sellersWithWallets.length === 0 && (
+            <div className="text-center py-12">
+              <Wallet className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-foreground mb-2">
+                No sellers found
+              </h3>
+              <p className="text-muted-foreground">
+                Verified sellers will appear here with their wallet information
+              </p>
+            </div>
+          )}
+        </div>
+      </motion.div>
+
+      {/* Wallet Adjustment Modal */}
+      {showAdjustmentModal && selectedSeller && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-background rounded-lg p-6 max-w-md w-full mx-4">
+            <h3 className="text-lg font-semibold text-foreground mb-4">
+              Adjust Wallet Balance -{" "}
+              {selectedSeller.storeName || selectedSeller.name}
+            </h3>
+
+            <div className="space-y-4 mb-4">
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-1">
+                  Current Balance
+                </label>
+                <p className="text-lg font-bold text-foreground">
+                  {formatCurrency(selectedSeller.wallet.balance)}
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-2">
+                  Action
+                </label>
+                <select
+                  value={adjustmentAction}
+                  onChange={(e) =>
+                    setAdjustmentAction(e.target.value as "add" | "deduct")
+                  }
+                  className="input w-full"
+                >
+                  <option value="add">Add Money</option>
+                  <option value="deduct">Deduct Money</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-2">
+                  Amount
+                </label>
+                <input
+                  type="number"
+                  value={adjustmentAmount}
+                  onChange={(e) => setAdjustmentAmount(e.target.value)}
+                  className="input w-full"
+                  placeholder="Enter amount"
+                  min="0"
+                  step="0.01"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-2">
+                  Reason
+                </label>
+                <textarea
+                  value={adjustmentReason}
+                  onChange={(e) => setAdjustmentReason(e.target.value)}
+                  className="input w-full"
+                  rows={3}
+                  placeholder="Provide a reason for this adjustment..."
+                />
+              </div>
+            </div>
+
+            <div className="flex space-x-3">
+              <button
+                onClick={handleWalletAdjustment}
+                className="btn-primary flex-1"
+              >
+                Confirm Adjustment
+              </button>
+              <button
+                onClick={() => {
+                  setShowAdjustmentModal(false);
+                  setSelectedSeller(null);
+                  setAdjustmentAmount("");
+                  setAdjustmentReason("");
+                }}
+                className="btn-secondary flex-1"
+              >
+                Cancel
               </button>
             </div>
           </div>

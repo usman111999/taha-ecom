@@ -146,6 +146,35 @@ export default function SellerOrdersPage() {
     fetchOrders();
   }, [session, status, router, fetchOrders]);
 
+  // Mark orders as seen when seller visits the orders page
+  useEffect(() => {
+    if (status === "loading" || !session) return;
+
+    const markOrdersAsSeen = async () => {
+      try {
+        const response = await fetch("/api/seller/mark-orders-seen", {
+          method: "POST",
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          console.log(`Marked ${data.modifiedCount} orders as seen`);
+
+          // Dispatch custom event to update the orders badge
+          window.dispatchEvent(
+            new CustomEvent("updateOrdersBadge", {
+              detail: { count: 0 },
+            })
+          );
+        }
+      } catch (error) {
+        console.error("Error marking orders as seen:", error);
+      }
+    };
+
+    markOrdersAsSeen();
+  }, [session, status]);
+
   // Effect to ensure orders don't disappear when modal opens
   useEffect(() => {
     console.log("Orders state changed:", {

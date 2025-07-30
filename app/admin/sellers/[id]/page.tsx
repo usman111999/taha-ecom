@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import DashboardLayout from "@/components/DashboardLayout";
+import StarRating from "@/components/StarRating";
 
 interface Seller {
   _id: string;
@@ -29,6 +30,8 @@ interface Seller {
   storeName: string;
   verificationStatus: "pending" | "verified" | "rejected";
   rejectionReason?: string;
+  rating?: number;
+  ratingCount?: number;
   createdAt: string;
 }
 
@@ -51,6 +54,7 @@ export default function AdminSellerDetailPage() {
   const [rejectionReason, setRejectionReason] = useState("");
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [imageZoom, setImageZoom] = useState(1);
+  const [isUpdatingRating, setIsUpdatingRating] = useState(false);
 
   const fetchSellerImages = useCallback(async () => {
     // Check if images are already loaded
@@ -63,12 +67,16 @@ export default function AdminSellerDetailPage() {
         const data = await response.json();
         setIdImages(data);
         setImagesLoaded(true);
+      } else if (response.status === 404) {
+        // Seller doesn't have ID images uploaded yet
+        console.log("Seller doesn't have ID images uploaded");
+        setImagesLoaded(true); // Mark as loaded to prevent retries
       } else {
-        toast.error("Failed to load ID images");
+        console.error("Failed to load ID images:", response.status);
       }
     } catch (error) {
       console.error("Error fetching ID images:", error);
-      toast.error("Failed to load ID images");
+      setImagesLoaded(true); // Mark as loaded to prevent retries
     } finally {
       setIsLoadingImages(false);
     }
@@ -153,6 +161,34 @@ export default function AdminSellerDetailPage() {
     } catch (error) {
       console.error("Error updating seller status:", error);
       toast.error("An error occurred");
+    }
+  };
+
+  const handleRatingChange = async (newRating: number) => {
+    setIsUpdatingRating(true);
+    try {
+      const response = await fetch(`/api/admin/sellers/${sellerId}/rating`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ rating: newRating }),
+      });
+
+      if (response.ok) {
+        toast.success("Rating updated successfully");
+        // Refresh seller details to get updated rating
+        setTimeout(() => {
+          fetchSellerDetails();
+        }, 500);
+      } else {
+        toast.error("Failed to update rating");
+      }
+    } catch (error) {
+      console.error("Error updating rating:", error);
+      toast.error("An error occurred while updating rating");
+    } finally {
+      setIsUpdatingRating(false);
     }
   };
 
@@ -326,6 +362,21 @@ export default function AdminSellerDetailPage() {
                     {formatDate(seller.createdAt)}
                   </p>
                 </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">
+                    Current Rating
+                  </label>
+                  <div className="mt-2">
+                    <StarRating
+                      rating={seller.rating || 5}
+                      ratingCount={seller.ratingCount || 0}
+                      onRatingChange={handleRatingChange}
+                      readonly={isUpdatingRating}
+                      showValue={true}
+                      size="lg"
+                    />
+                  </div>
+                </div>
                 {seller.rejectionReason && (
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">
@@ -456,7 +507,9 @@ export default function AdminSellerDetailPage() {
                       ID Images Not Available
                     </h3>
                     <p className="text-muted-foreground">
-                      The seller&apos;s ID images could not be loaded.
+                      {isLoadingImages
+                        ? "Loading ID images..."
+                        : "The seller hasn't uploaded their ID images yet or they are not available."}
                     </p>
                   </div>
                 )}

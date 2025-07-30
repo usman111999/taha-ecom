@@ -4,6 +4,7 @@ import dbConnect from "@/lib/mongodb";
 import SellerProduct from "@/models/SellerProduct";
 import Order from "@/models/Order";
 import Wallet from "@/models/Wallet";
+import User from "@/models/User";
 
 export async function GET() {
   try {
@@ -45,6 +46,11 @@ export async function GET() {
       0
     );
 
+    // Get seller rating
+    const seller = await User.findById(sellerId).select("rating ratingCount");
+    const rating = seller?.rating || 5;
+    const ratingCount = seller?.ratingCount || 0;
+
     return NextResponse.json({
       totalProducts,
       totalOrders,
@@ -52,6 +58,8 @@ export async function GET() {
       totalEarnings,
       availableBalance: wallet.balance,
       pendingBalance: wallet.pendingBalance,
+      rating,
+      ratingCount,
     });
   } catch (error) {
     console.error("Error fetching seller stats:", error);

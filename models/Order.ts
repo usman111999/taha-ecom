@@ -13,6 +13,7 @@ export interface IOrder extends mongoose.Document {
   status: "pending" | "confirmed" | "on_the_way" | "delivered";
   paymentStatus: "pending" | "paid" | "failed";
   transactionId?: string;
+  seenBySeller: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -72,6 +73,10 @@ const orderSchema = new mongoose.Schema<IOrder>(
     },
     transactionId: {
       type: String,
+    },
+    seenBySeller: {
+      type: Boolean,
+      default: false,
     },
   },
   {

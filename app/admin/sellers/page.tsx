@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import DashboardLayout from "@/components/DashboardLayout";
+import StarRating from "@/components/StarRating";
 
 interface Seller {
   _id: string;
@@ -30,6 +31,8 @@ interface Seller {
   idImage?: string;
   verificationStatus: "pending" | "verified" | "rejected";
   rejectionReason?: string;
+  rating?: number;
+  ratingCount?: number;
   createdAt: string;
 }
 
@@ -288,6 +291,9 @@ export default function AdminSellersPage() {
                     Status
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    Rating
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     Registration Date
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
@@ -355,6 +361,15 @@ export default function AdminSellersPage() {
                             {seller.verificationStatus}
                           </span>
                         </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <StarRating
+                          rating={seller.rating || 5}
+                          ratingCount={seller.ratingCount || 0}
+                          readonly={true}
+                          size="sm"
+                          showValue={false}
+                        />
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center">
