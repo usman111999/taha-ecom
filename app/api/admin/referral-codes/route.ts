@@ -73,11 +73,10 @@ export async function POST() {
     const code = await generateUniqueCode();
 
     // Create new referral code
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const referralCode = new ReferralCode({
       code,
       isUsed: false,
-      generatedBy: (session as any).user.id,
+      generatedBy: (session as { user: { id: string } }).user.id,
     });
 
     await referralCode.save();

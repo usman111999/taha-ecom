@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import Image from "next/image";
 import {
   Shield,
   Users,
@@ -487,9 +488,11 @@ export default function HomePage() {
                 <div
                   className={`w-20 h-16 sm:w-24 sm:h-20 ${brand.bgColor} ${brand.borderColor} border-2 rounded-xl flex items-center justify-center shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 p-2`}
                 >
-                  <img
+                  <Image
                     src={brand.logo}
                     alt={`${brand.name} logo`}
+                    width={96}
+                    height={80}
                     className="w-full h-full object-contain filter grayscale hover:grayscale-0 transition-all duration-300"
                   />
                 </div>
@@ -588,9 +591,11 @@ export default function HomePage() {
                   className="bg-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-all duration-300"
                 >
                   <div className="flex items-center mb-4">
-                    <img
+                    <Image
                       src={testimonial.image}
                       alt={testimonial.name}
+                      width={48}
+                      height={48}
                       className="w-12 h-12 rounded-full object-cover mr-4"
                     />
                     <div>

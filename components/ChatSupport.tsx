@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { io, Socket } from "socket.io-client";
+import Image from "next/image";
 import { Upload, X, ZoomIn, ZoomOut, RotateCcw, Send } from "lucide-react";
 import { validateImageFile } from "@/lib/image-utils";
 
@@ -439,9 +440,11 @@ export default function ChatSupport({
                 )}
                 {message.image && (
                   <div className="mt-2">
-                    <img
+                    <Image
                       src={message.image}
                       alt="Message attachment"
+                      width={400}
+                      height={300}
                       className="max-w-full h-auto rounded cursor-pointer hover:opacity-80 transition-opacity"
                       onClick={() => openImageModal(message.image!)}
                     />
@@ -464,9 +467,11 @@ export default function ChatSupport({
       {imagePreview && (
         <div className="p-4 border-t border-border">
           <div className="relative inline-block">
-            <img
+            <Image
               src={imagePreview}
               alt="Preview"
+              width={128}
+              height={128}
               className="max-w-32 h-auto rounded"
             />
             <button
@@ -527,9 +532,11 @@ export default function ChatSupport({
       {imageModal.isOpen && imageModal.imageUrl && (
         <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
           <div className="relative max-w-full max-h-full">
-            <img
+            <Image
               src={imageModal.imageUrl}
               alt="Full size"
+              width={800}
+              height={600}
               className="max-w-full max-h-full object-contain"
               style={{
                 transform: `scale(${imageZoom}) rotate(${imageRotation}deg)`,

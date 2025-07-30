@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useParams } from "next/navigation";
+import Image from "next/image";
 import {
   ArrowLeft,
   CheckCircle,
@@ -51,6 +52,28 @@ export default function AdminSellerDetailPage() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [imageZoom, setImageZoom] = useState(1);
 
+  const fetchSellerImages = useCallback(async () => {
+    // Check if images are already loaded
+    if (imagesLoaded) return;
+
+    setIsLoadingImages(true);
+    try {
+      const response = await fetch(`/api/admin/sellers/${sellerId}/id-image`);
+      if (response.ok) {
+        const data = await response.json();
+        setIdImages(data);
+        setImagesLoaded(true);
+      } else {
+        toast.error("Failed to load ID images");
+      }
+    } catch (error) {
+      console.error("Error fetching ID images:", error);
+      toast.error("Failed to load ID images");
+    } finally {
+      setIsLoadingImages(false);
+    }
+  }, [sellerId, imagesLoaded]);
+
   const fetchSellerDetails = useCallback(async () => {
     try {
       // Add cache busting to ensure fresh data
@@ -72,7 +95,7 @@ export default function AdminSellerDetailPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [sellerId, router]);
+  }, [sellerId, router, fetchSellerImages]);
 
   useEffect(() => {
     if (status === "loading") return;
@@ -99,28 +122,6 @@ export default function AdminSellerDetailPage() {
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [selectedImage]);
-
-  const fetchSellerImages = useCallback(async () => {
-    // Check if images are already loaded
-    if (imagesLoaded) return;
-
-    setIsLoadingImages(true);
-    try {
-      const response = await fetch(`/api/admin/sellers/${sellerId}/id-image`);
-      if (response.ok) {
-        const data = await response.json();
-        setIdImages(data);
-        setImagesLoaded(true);
-      } else {
-        toast.error("Failed to load ID images");
-      }
-    } catch (error) {
-      console.error("Error fetching ID images:", error);
-      toast.error("Failed to load ID images");
-    } finally {
-      setIsLoadingImages(false);
-    }
-  }, [sellerId, imagesLoaded]);
 
   const handleVerification = async (status: "verified" | "rejected") => {
     try {
@@ -398,10 +399,11 @@ export default function AdminSellerDetailPage() {
                         Front Side
                       </h3>
                       <div className="relative group">
-                        <img
+                        <Image
                           src={idImages.idImageFront}
                           alt="ID Front"
-                          loading="lazy"
+                          width={400}
+                          height={256}
                           className="w-full h-64 object-cover rounded-lg border border-border cursor-pointer transition-all duration-300 hover:scale-105"
                           onClick={() =>
                             setSelectedImage(idImages.idImageFront)
@@ -425,10 +427,11 @@ export default function AdminSellerDetailPage() {
                     <div className="space-y-3">
                       <h3 className="font-medium text-foreground">Back Side</h3>
                       <div className="relative group">
-                        <img
+                        <Image
                           src={idImages.idImageBack}
                           alt="ID Back"
-                          loading="lazy"
+                          width={400}
+                          height={256}
                           className="w-full h-64 object-cover rounded-lg border border-border cursor-pointer transition-all duration-300 hover:scale-105"
                           onClick={() => setSelectedImage(idImages.idImageBack)}
                         />
@@ -512,9 +515,11 @@ export default function AdminSellerDetailPage() {
 
             {/* Image container */}
             <div className="w-full h-full flex items-center justify-center overflow-hidden rounded-xl bg-white/5 backdrop-blur-sm border border-white/10">
-              <img
+              <Image
                 src={selectedImage}
                 alt="ID Image"
+                width={800}
+                height={600}
                 className="max-w-full max-h-full object-contain transition-transform duration-300 ease-out"
                 style={{
                   transform: `scale(${imageZoom})`,
