@@ -20,7 +20,6 @@ import {
   Rocket,
   Heart,
   Mail,
-  Phone,
   MapPin,
   Handshake,
   Target,
@@ -706,16 +705,16 @@ export default function HomePage() {
                 </div>
 
                 <div className="text-center pt-6 border-t border-border">
-                  <p className="text-sm text-muted-foreground mb-4">
+                  {/* <p className="text-sm text-muted-foreground mb-4">
                     You can also reach us through:
-                  </p>
+                  </p> */}
                   <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                    <div className="flex items-center space-x-2">
+                    {/* <div className="flex items-center space-x-2">
                       <Phone className="w-4 h-4 text-primary" />
                       <span className="text-sm text-muted-foreground">
                         +1 (555) 123-4567
                       </span>
-                    </div>
+                    </div> */}
                     <div className="flex items-center space-x-2">
                       <Clock className="w-4 h-4 text-primary" />
                       <span className="text-sm text-muted-foreground">
@@ -864,10 +863,10 @@ export default function HomePage() {
                   <Mail className="w-4 h-4 mr-2" />
                   <span>support@essbyebay.com</span>
                 </div>
-                <div className="flex items-center justify-center md:justify-start">
+                {/* <div className="flex items-center justify-center md:justify-start">
                   <Phone className="w-4 h-4 mr-2" />
                   <span>+1 (555) 123-4567</span>
-                </div>
+                </div> */}
                 <div className="flex items-center justify-center md:justify-start">
                   <MapPin className="w-4 h-4 mr-2" />
                   <span>Global Platform</span>

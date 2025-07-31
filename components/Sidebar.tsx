@@ -46,18 +46,27 @@ export default function Sidebar({
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [totalUnseenCount, setTotalUnseenCount] = useState(0);
   const [totalUnseenOrders, setTotalUnseenOrders] = useState(0);
+  const [totalPendingWalletRequests, setTotalPendingWalletRequests] =
+    useState(0);
+  const [totalWalletRequestUpdates, setTotalWalletRequestUpdates] = useState(0);
   const pathname = usePathname();
   const { data: session } = useSession();
+
+  // Check if user is on specific pages
+  const isOnWalletPage = pathname?.includes("/wallet");
+  const isOnChatPage = pathname?.includes("/chat");
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const userId = (session?.user as any)?.id || "";
 
   // Check if animation has already played in this session
-  const hasAnimatedBefore =
-    typeof window !== "undefined"
-      ? sessionStorage.getItem("sidebarAnimated")
-      : null;
-  const shouldAnimate = !hasAnimatedBefore;
+  const [shouldAnimate, setShouldAnimate] = useState(false);
+
+  // Check session storage on client side only
+  useEffect(() => {
+    const animated = sessionStorage.getItem("sidebarAnimated");
+    setShouldAnimate(!animated);
+  }, []);
 
   // Mark as animated after first load
   useEffect(() => {
@@ -104,17 +113,118 @@ export default function Sidebar({
       }
     };
 
+    const fetchTotalPendingWalletRequests = async () => {
+      try {
+        const endpoint =
+          userRole === "admin"
+            ? "/api/admin/total-pending-wallet-requests"
+            : "/api/seller/total-pending-wallet-requests";
+
+        const response = await fetch(endpoint);
+        if (response.ok) {
+          const data = await response.json();
+          setTotalPendingWalletRequests(data.totalPendingRequests || 0);
+        }
+      } catch (error) {
+        console.error("Failed to fetch total pending wallet requests:", error);
+      }
+    };
+
+    const fetchTotalWalletRequestUpdates = async () => {
+      if (userRole !== "seller") return;
+
+      try {
+        console.log("Fetching wallet request updates for seller...");
+        const response = await fetch(
+          "/api/seller/total-wallet-request-updates",
+          {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+            },
+          }
+        );
+        console.log("Response status:", response.status);
+
+        if (response.ok) {
+          const data = await response.json();
+          console.log("Wallet request updates data:", data);
+          setTotalWalletRequestUpdates(data.totalUpdates || 0);
+        } else {
+          console.error(
+            "Failed to fetch wallet request updates. Status:",
+            response.status
+          );
+          const errorText = await response.text();
+          console.error("Error response:", errorText);
+          // Set to 0 if there's an error to avoid showing incorrect badge
+          setTotalWalletRequestUpdates(0);
+        }
+      } catch (error) {
+        console.error("Failed to fetch total wallet request updates:", error);
+        // Set to 0 if there's an error to avoid showing incorrect badge
+        setTotalWalletRequestUpdates(0);
+      }
+    };
+
     fetchTotalUnseenCount();
     fetchTotalUnseenOrders();
+    fetchTotalPendingWalletRequests();
+    fetchTotalWalletRequestUpdates();
 
     // Poll for updates every 30 seconds
     const interval = setInterval(() => {
       fetchTotalUnseenCount();
       fetchTotalUnseenOrders();
+      fetchTotalPendingWalletRequests();
+      fetchTotalWalletRequestUpdates();
     }, 30000);
 
     return () => clearInterval(interval);
   }, [userId, userRole]);
+
+  // Mark wallet requests as seen when on wallet page
+  useEffect(() => {
+    if (isOnWalletPage) {
+      // Mark pending wallet requests as seen
+      if (totalPendingWalletRequests > 0) {
+        const markWalletRequestsAsSeen = async () => {
+          try {
+            const endpoint =
+              userRole === "admin"
+                ? "/api/admin/mark-wallet-requests-seen"
+                : "/api/seller/mark-wallet-requests-seen";
+
+            await fetch(endpoint, { method: "POST" });
+            setTotalPendingWalletRequests(0);
+          } catch (error) {
+            console.error("Failed to mark wallet requests as seen:", error);
+          }
+        };
+        markWalletRequestsAsSeen();
+      }
+
+      // Mark wallet request updates as seen (seller only)
+      if (userRole === "seller" && totalWalletRequestUpdates > 0) {
+        const markWalletUpdatesAsSeen = async () => {
+          try {
+            await fetch("/api/seller/mark-wallet-updates-seen", {
+              method: "POST",
+            });
+            setTotalWalletRequestUpdates(0);
+          } catch (error) {
+            console.error("Failed to mark wallet updates as seen:", error);
+          }
+        };
+        markWalletUpdatesAsSeen();
+      }
+    }
+  }, [
+    isOnWalletPage,
+    totalPendingWalletRequests,
+    totalWalletRequestUpdates,
+    userRole,
+  ]);
 
   // Listen for custom events to update badge count
   useEffect(() => {
@@ -130,6 +240,18 @@ export default function Sidebar({
       }
     };
 
+    const handleWalletBadgeUpdate = (event: CustomEvent) => {
+      if (event.detail && typeof event.detail.count === "number") {
+        setTotalPendingWalletRequests(event.detail.count);
+      }
+    };
+
+    const handleWalletUpdatesBadgeUpdate = (event: CustomEvent) => {
+      if (event.detail && typeof event.detail.count === "number") {
+        setTotalWalletRequestUpdates(event.detail.count);
+      }
+    };
+
     window.addEventListener(
       "updateSupportBadge",
       handleBadgeUpdate as EventListener
@@ -140,6 +262,16 @@ export default function Sidebar({
       handleOrdersBadgeUpdate as EventListener
     );
 
+    window.addEventListener(
+      "updateWalletBadge",
+      handleWalletBadgeUpdate as EventListener
+    );
+
+    window.addEventListener(
+      "updateWalletUpdatesBadge",
+      handleWalletUpdatesBadgeUpdate as EventListener
+    );
+
     return () => {
       window.removeEventListener(
         "updateSupportBadge",
@@ -148,6 +280,14 @@ export default function Sidebar({
       window.removeEventListener(
         "updateOrdersBadge",
         handleOrdersBadgeUpdate as EventListener
+      );
+      window.removeEventListener(
+        "updateWalletBadge",
+        handleWalletBadgeUpdate as EventListener
+      );
+      window.removeEventListener(
+        "updateWalletUpdatesBadge",
+        handleWalletUpdatesBadgeUpdate as EventListener
       );
     };
   }, []);
@@ -189,6 +329,7 @@ export default function Sidebar({
       label: "Wallet",
       href: "/admin/wallet",
       icon: Wallet,
+      showBadge: true,
       subItems: [
         { label: "Overview", href: "/admin/wallet" },
         { label: "Withdrawal Requests", href: "/admin/wallet/requests" },
@@ -222,6 +363,7 @@ export default function Sidebar({
       label: "Wallet",
       href: "/seller/wallet",
       icon: Wallet,
+      showBadge: true,
       subItems: [
         { label: "Overview", href: "/seller/wallet" },
         { label: "Transactions", href: "/seller/wallet/transactions" },
@@ -248,7 +390,6 @@ export default function Sidebar({
   ];
 
   const isActive = (href: string) => pathname === href;
-  const isOnChatPage = pathname?.includes("/chat");
 
   const handleSignOut = async () => {
     await signOut({ callbackUrl: "/" });
@@ -259,6 +400,7 @@ export default function Sidebar({
       initial={shouldAnimate ? { x: -100 } : { x: 0 }}
       animate={{ x: 0 }}
       className="sidebar h-screen w-64 lg:w-64 bg-sidebar border-r border-border flex flex-col overflow-hidden"
+      suppressHydrationWarning={true}
     >
       <div className="flex flex-col h-full">
         {/* Header */}
@@ -329,11 +471,35 @@ export default function Sidebar({
                         {totalUnseenOrders > 99 ? "99+" : totalUnseenOrders}
                       </span>
                     )}
+                  {/* Badge for Wallet when not on wallet page */}
+                  {item.showBadge &&
+                    item.href.includes("/wallet") &&
+                    totalPendingWalletRequests > 0 &&
+                    !isOnWalletPage && (
+                      <span className="absolute -top-2 -right-2 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white bg-orange-500 rounded-full min-w-[18px] h-[18px]">
+                        {totalPendingWalletRequests > 99
+                          ? "99+"
+                          : totalPendingWalletRequests}
+                      </span>
+                    )}
+                  {/* Badge for Wallet Updates (seller only) */}
+                  {item.showBadge &&
+                    item.href.includes("/wallet") &&
+                    userRole === "seller" &&
+                    totalWalletRequestUpdates > 0 &&
+                    !isOnWalletPage && (
+                      <span className="absolute -top-2 -right-8 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white bg-green-500 rounded-full min-w-[18px] h-[18px]">
+                        {totalWalletRequestUpdates > 99
+                          ? "99+"
+                          : totalWalletRequestUpdates}
+                      </span>
+                    )}
                 </div>
                 <motion.div
                   initial={shouldAnimate ? { opacity: 0 } : { opacity: 1 }}
                   animate={{ opacity: 1 }}
                   className="flex-1 flex items-center justify-between min-w-0"
+                  suppressHydrationWarning={true}
                 >
                   <span className="truncate">{item.label}</span>
                   {/* Badge for mobile view */}
@@ -351,6 +517,28 @@ export default function Sidebar({
                     !pathname?.includes("/orders") && (
                       <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white bg-red-500 rounded-full min-w-[18px] h-[18px] flex-shrink-0">
                         {totalUnseenOrders > 99 ? "99+" : totalUnseenOrders}
+                      </span>
+                    )}
+                  {item.showBadge &&
+                    item.href.includes("/wallet") &&
+                    totalPendingWalletRequests > 0 &&
+                    !isOnWalletPage && (
+                      <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white bg-orange-500 rounded-full min-w-[18px] h-[18px] flex-shrink-0">
+                        {totalPendingWalletRequests > 99
+                          ? "99+"
+                          : totalPendingWalletRequests}
+                      </span>
+                    )}
+                  {/* Badge for Wallet Updates - mobile view (seller only) */}
+                  {item.showBadge &&
+                    item.href.includes("/wallet") &&
+                    userRole === "seller" &&
+                    totalWalletRequestUpdates > 0 &&
+                    !isOnWalletPage && (
+                      <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white bg-green-500 rounded-full min-w-[18px] h-[18px] flex-shrink-0 ml-1">
+                        {totalWalletRequestUpdates > 99
+                          ? "99+"
+                          : totalWalletRequestUpdates}
                       </span>
                     )}
                 </motion.div>

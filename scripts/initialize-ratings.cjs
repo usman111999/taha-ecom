@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 require('dotenv').config();
 
 // Connect to MongoDB
-const MONGODB_URI = process.env.MONGODB_URI || "mongodb+srv://ramesessantos23:Usman11801@cluster0.1n1r7de.mongodb.net/tahaecom";
+const MONGODB_URI = process.env.MONGODB_URI || "mongodb+srv://udevtime:Usman11801@cluster0.6vrtls1.mongodb.net/tahaecom";
 mongoose.connect(MONGODB_URI);
 
 // Define User schema (simplified version for this script)

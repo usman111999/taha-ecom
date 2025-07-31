@@ -19,6 +19,8 @@ export interface IWalletTransaction extends mongoose.Document {
   transactionId?: string;
   adminNotes?: string;
   orderId?: mongoose.Types.ObjectId;
+  seenByAdmin?: boolean;
+  seenBySeller?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -70,6 +72,14 @@ const walletTransactionSchema = new mongoose.Schema<IWalletTransaction>(
     orderId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Order",
+    },
+    seenByAdmin: {
+      type: Boolean,
+      default: false,
+    },
+    seenBySeller: {
+      type: Boolean,
+      default: false,
     },
   },
   {

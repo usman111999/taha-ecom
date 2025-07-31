@@ -199,6 +199,20 @@ export default function AdminWalletPage() {
         setSelectedRequest(null);
         setSelectedFundingRequest(null);
         setAdminNotes("");
+
+        // Update wallet badge
+        window.dispatchEvent(
+          new CustomEvent("updateWalletBadge", {
+            detail: { count: 0 },
+          })
+        );
+
+        // Update wallet updates badge for seller
+        window.dispatchEvent(
+          new CustomEvent("updateWalletUpdatesBadge", {
+            detail: { count: 0 },
+          })
+        );
       } else {
         toast.error(`Failed to ${action} request`);
       }
@@ -230,6 +244,20 @@ export default function AdminWalletPage() {
         fetchRequests();
         setSelectedFundingRequest(null);
         setAdminNotes("");
+
+        // Update wallet badge
+        window.dispatchEvent(
+          new CustomEvent("updateWalletBadge", {
+            detail: { count: 0 },
+          })
+        );
+
+        // Update wallet updates badge for seller
+        window.dispatchEvent(
+          new CustomEvent("updateWalletUpdatesBadge", {
+            detail: { count: 0 },
+          })
+        );
       } else {
         toast.error(`Failed to ${action} funding request`);
       }
@@ -261,6 +289,20 @@ export default function AdminWalletPage() {
         fetchRequests();
         setSelectedWithdrawalRequest(null);
         setAdminNotes("");
+
+        // Update wallet badge
+        window.dispatchEvent(
+          new CustomEvent("updateWalletBadge", {
+            detail: { count: 0 },
+          })
+        );
+
+        // Update wallet updates badge for seller
+        window.dispatchEvent(
+          new CustomEvent("updateWalletUpdatesBadge", {
+            detail: { count: 0 },
+          })
+        );
       } else {
         toast.error(`Failed to ${action} withdrawal request`);
       }

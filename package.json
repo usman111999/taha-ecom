@@ -9,7 +9,11 @@
     "start": "next start",
     "lint": "next lint",
     "setup": "node scripts/setup.js",
-    "add-products": "node scripts/add-products.js"
+    "add-products": "node scripts/add-products.cjs",
+    "setup-admin": "node scripts/setup-admin.js",
+    "setup-products": "node scripts/setup-products.js",
+    "setup-complete": "node scripts/setup-complete.cjs",
+    "setup-test": "node scripts/setup-products-test.cjs"
   },
   "dependencies": {
     "@auth/mongodb-adapter": "^2.0.12",

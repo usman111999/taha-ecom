@@ -19,6 +19,8 @@ export interface IWithdrawalRequest extends mongoose.Document {
   status: "pending" | "approved" | "rejected";
   adminNotes?: string; // Reason for rejection or approval notes
   processedAt?: Date;
+  seenByAdmin?: boolean;
+  seenBySeller?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -65,6 +67,14 @@ const withdrawalRequestSchema = new mongoose.Schema<IWithdrawalRequest>(
     },
     processedAt: {
       type: Date,
+    },
+    seenByAdmin: {
+      type: Boolean,
+      default: false,
+    },
+    seenBySeller: {
+      type: Boolean,
+      default: false,
     },
   },
   {

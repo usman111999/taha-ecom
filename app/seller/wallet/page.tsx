@@ -213,6 +213,13 @@ export default function SellerWalletPage() {
         setFundingAmount("");
         setFundingPin("");
         fetchWalletData(); // Refresh data
+
+        // Update wallet badge for admin
+        window.dispatchEvent(
+          new CustomEvent("updateWalletBadge", {
+            detail: { count: 0 },
+          })
+        );
       } else {
         const error = await response.json();
         toast.error(error.error || "Failed to submit request");
@@ -309,6 +316,13 @@ export default function SellerWalletPage() {
         setShowPaymentForm(false);
         resetWithdrawalForm();
         fetchWalletData(); // Refresh data
+
+        // Update wallet badge for admin
+        window.dispatchEvent(
+          new CustomEvent("updateWalletBadge", {
+            detail: { count: 0 },
+          })
+        );
       } else {
         const error = await response.json();
         toast.error(error.error || "Failed to submit withdrawal request");
