@@ -11,6 +11,8 @@ type CustomToken = JWT & {
   storeName?: string;
   verificationStatus?: string;
   email?: string;
+  isBlocked?: boolean;
+  blockedReason?: string;
 };
 
 const handler = NextAuth({
@@ -71,6 +73,8 @@ const handler = NextAuth({
           role: user.role,
           storeName: user.storeName,
           verificationStatus: user.verificationStatus,
+          isBlocked: user.isBlocked,
+          blockedReason: user.blockedReason,
         };
       },
     }),
@@ -84,6 +88,8 @@ const handler = NextAuth({
           storeName?: string;
           verificationStatus?: string;
           email?: string;
+          isBlocked?: boolean;
+          blockedReason?: string;
         };
         // Use 'as unknown as CustomToken' to avoid 'any' linter error
         const customToken = token as unknown as CustomToken;
@@ -92,6 +98,8 @@ const handler = NextAuth({
         customToken.verificationStatus = u.verificationStatus ?? "";
         customToken.email = u.email ?? "";
         customToken.sub = u.id ?? "";
+        customToken.isBlocked = u.isBlocked ?? false;
+        customToken.blockedReason = u.blockedReason ?? "";
       }
       return token;
     },
@@ -106,6 +114,8 @@ const handler = NextAuth({
         role: customToken.role ?? "",
         storeName: customToken.storeName ?? "",
         verificationStatus: customToken.verificationStatus ?? "",
+        isBlocked: customToken.isBlocked ?? false,
+        blockedReason: customToken.blockedReason ?? "",
       } as typeof session.user;
       return session;
     },

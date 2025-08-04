@@ -13,6 +13,7 @@ import {
 import DashboardLayout from "@/components/DashboardLayout";
 import ChatSupport from "@/components/ChatSupport";
 import StarRating from "@/components/StarRating";
+import NotificationBell from "@/components/NotificationBell";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 
@@ -207,27 +208,30 @@ function SellerDashboard() {
     <DashboardLayout requiredRole="seller" title="Seller Dashboard">
       {/* Tab Navigation */}
       <div className="mb-6 sm:mb-8">
-        <div className="flex flex-wrap gap-2 sm:gap-4 border-b border-border">
-          <button
-            onClick={() => setActiveTab("dashboard")}
-            className={`px-3 py-2 sm:px-4 sm:py-3 text-sm sm:text-base font-medium rounded-t-lg transition-colors ${
-              activeTab === "dashboard"
-                ? "bg-primary text-white"
-                : "text-muted-foreground hover:text-foreground hover:bg-sidebar-hover"
-            }`}
-          >
-            Dashboard
-          </button>
-          <button
-            onClick={() => setActiveTab("chat")}
-            className={`px-3 py-2 sm:px-4 sm:py-3 text-sm sm:text-base font-medium rounded-t-lg transition-colors ${
-              activeTab === "chat"
-                ? "bg-primary text-white"
-                : "text-muted-foreground hover:text-foreground hover:bg-sidebar-hover"
-            }`}
-          >
-            Support Chat
-          </button>
+        <div className="flex flex-wrap gap-2 sm:gap-4 border-b border-border justify-between items-center">
+          <div className="flex flex-wrap gap-2 sm:gap-4">
+            <button
+              onClick={() => setActiveTab("dashboard")}
+              className={`px-3 py-2 sm:px-4 sm:py-3 text-sm sm:text-base font-medium rounded-t-lg transition-colors ${
+                activeTab === "dashboard"
+                  ? "bg-primary text-white"
+                  : "text-muted-foreground hover:text-foreground hover:bg-sidebar-hover"
+              }`}
+            >
+              Dashboard
+            </button>
+            <button
+              onClick={() => setActiveTab("chat")}
+              className={`px-3 py-2 sm:px-4 sm:py-3 text-sm sm:text-base font-medium rounded-t-lg transition-colors ${
+                activeTab === "chat"
+                  ? "bg-primary text-white"
+                  : "text-muted-foreground hover:text-foreground hover:bg-sidebar-hover"
+              }`}
+            >
+              Support Chat
+            </button>
+          </div>
+          <NotificationBell />
         </div>
       </div>
 

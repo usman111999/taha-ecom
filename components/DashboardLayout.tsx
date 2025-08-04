@@ -22,6 +22,8 @@ interface ExtendedUser {
   role: string;
   storeName?: string;
   verificationStatus?: string;
+  isBlocked?: boolean;
+  blockedReason?: string;
 }
 
 export default function DashboardLayout({
@@ -58,6 +60,13 @@ export default function DashboardLayout({
 
     if (requiredRole === "seller" && user?.verificationStatus === "rejected") {
       router.push("/seller/rejected");
+      return;
+    }
+
+    // Check if seller is blocked
+    if (requiredRole === "seller" && user?.isBlocked) {
+      console.log("Seller is blocked, redirecting to blocked page");
+      router.push("/seller/blocked");
       return;
     }
 

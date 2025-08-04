@@ -15,10 +15,13 @@ import {
   Mail,
   Store,
   RefreshCw,
+  Ban,
+  Unlock,
 } from "lucide-react";
 
 import DashboardLayout from "@/components/DashboardLayout";
 import StarRating from "@/components/StarRating";
+import toast from "react-hot-toast";
 
 interface Seller {
   _id: string;
@@ -33,6 +36,8 @@ interface Seller {
   rejectionReason?: string;
   rating?: number;
   ratingCount?: number;
+  isBlocked?: boolean;
+  blockedReason?: string;
   createdAt: string;
 }
 
@@ -44,6 +49,8 @@ export default function AdminSellersPage() {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [blockingSeller, setBlockingSeller] = useState<string | null>(null);
+  const [blockReason, setBlockReason] = useState("");
 
   useEffect(() => {
     if (status === "loading") return;
@@ -62,10 +69,11 @@ export default function AdminSellersPage() {
       const response = await fetch("/api/admin/sellers?t=" + Date.now());
       if (response.ok) {
         const data = await response.json();
+        console.log("Fetched sellers:", data);
         setSellers(data);
       }
-    } catch {
-      console.error("Error fetching sellers");
+    } catch (error) {
+      console.error("Error fetching sellers:", error);
     } finally {
       setIsLoading(false);
     }
@@ -134,6 +142,47 @@ export default function AdminSellersPage() {
   });
 
   const stats = getSellerStats();
+
+  const handleBlockSeller = async (
+    sellerId: string,
+    action: "block" | "unblock"
+  ) => {
+    try {
+      console.log("Handling block/unblock:", { sellerId, action, blockReason });
+      setBlockingSeller(sellerId);
+      const response = await fetch(`/api/admin/sellers/${sellerId}/block`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          action,
+          reason: action === "block" ? blockReason : undefined,
+        }),
+      });
+
+      console.log("Response status:", response.status);
+
+      if (response.ok) {
+        const data = await response.json();
+        console.log("Success response:", data);
+        toast.success(data.message || `Seller ${action}ed successfully`);
+        // Refresh the sellers list
+        fetchSellers();
+        setBlockReason("");
+        setBlockingSeller(null);
+      } else {
+        const errorData = await response.json();
+        console.log("Error response:", errorData);
+        toast.error(errorData.message || `Failed to ${action} seller`);
+        setBlockingSeller(null);
+      }
+    } catch (error) {
+      console.error("Error blocking/unblocking seller:", error);
+      toast.error(`Error ${action}ing seller`);
+      setBlockingSeller(null);
+    }
+  };
 
   if (status === "loading" || isLoading) {
     return (
@@ -351,16 +400,26 @@ export default function AdminSellersPage() {
                         </div>
                       </td>
                       <td className="px-6 py-4">
-                        <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(
-                            seller.verificationStatus
-                          )}`}
-                        >
-                          {getStatusIcon(seller.verificationStatus)}
-                          <span className="ml-1 capitalize">
-                            {seller.verificationStatus}
+                        <div className="space-y-1">
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(
+                              seller.verificationStatus
+                            )}`}
+                          >
+                            {getStatusIcon(seller.verificationStatus)}
+                            <span className="ml-1 capitalize">
+                              {seller.verificationStatus}
+                            </span>
                           </span>
-                        </span>
+                          {seller.isBlocked && (
+                            <div className="flex items-center gap-1">
+                              <Ban className="w-3 h-3 text-red-500" />
+                              <span className="text-xs text-red-600 font-medium">
+                                Blocked
+                              </span>
+                            </div>
+                          )}
+                        </div>
                       </td>
                       <td className="px-6 py-4">
                         <StarRating
@@ -390,6 +449,29 @@ export default function AdminSellersPage() {
                             <Eye className="w-4 h-4" />
                             View Details
                           </button>
+                          {seller.isBlocked ? (
+                            <button
+                              onClick={() =>
+                                handleBlockSeller(seller._id, "unblock")
+                              }
+                              disabled={blockingSeller === seller._id}
+                              className="flex items-center gap-2 px-3 py-1.5 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition-colors disabled:opacity-50"
+                            >
+                              <Unlock className="w-4 h-4" />
+                              {blockingSeller === seller._id
+                                ? "Unblocking..."
+                                : "Unblock"}
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => setBlockingSeller(seller._id)}
+                              disabled={blockingSeller === seller._id}
+                              className="flex items-center gap-2 px-3 py-1.5 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors disabled:opacity-50"
+                            >
+                              <Ban className="w-4 h-4" />
+                              Block
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -414,6 +496,43 @@ export default function AdminSellersPage() {
           )}
         </div>
       </motion.div>
+
+      {/* Block Reason Modal */}
+      {blockingSeller && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+            <h3 className="text-lg font-semibold mb-4">Block Seller</h3>
+            <p className="text-sm text-gray-600 mb-4">
+              Please provide a reason for blocking this seller:
+            </p>
+            <textarea
+              value={blockReason}
+              onChange={(e) => setBlockReason(e.target.value)}
+              placeholder="Enter reason for blocking..."
+              className="w-full p-3 border border-gray-300 rounded-lg mb-4 resize-none"
+              rows={3}
+            />
+            <div className="flex justify-end space-x-3">
+              <button
+                onClick={() => {
+                  setBlockingSeller(null);
+                  setBlockReason("");
+                }}
+                className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => handleBlockSeller(blockingSeller, "block")}
+                disabled={!blockReason.trim()}
+                className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                Block Seller
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </DashboardLayout>
   );
 }

@@ -15,6 +15,8 @@ export interface IUser extends mongoose.Document {
   referralCode?: string; // Referral code used during signup
   rating?: number; // 5-star rating for sellers (1-5)
   ratingCount?: number; // Number of ratings received
+  isBlocked?: boolean; // Admin can block/unblock sellers
+  blockedReason?: string; // Reason for blocking
   createdAt: Date;
   updatedAt: Date;
 }
@@ -104,6 +106,13 @@ const userSchema = new mongoose.Schema<IUser>(
       required: function () {
         return this.role === "seller";
       },
+    },
+    isBlocked: {
+      type: Boolean,
+      default: false,
+    },
+    blockedReason: {
+      type: String,
     },
   },
   {

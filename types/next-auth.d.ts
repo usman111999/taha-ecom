@@ -5,6 +5,8 @@ declare module "next-auth" {
     role: string;
     storeName?: string;
     verificationStatus?: string;
+    isBlocked?: boolean;
+    blockedReason?: string;
   }
 
   interface Session {
@@ -14,6 +16,8 @@ declare module "next-auth" {
       role: string;
       storeName?: string;
       verificationStatus?: string;
+      isBlocked?: boolean;
+      blockedReason?: string;
     };
   }
 }
@@ -23,5 +27,7 @@ declare module "next-auth/jwt" {
     role: string;
     storeName?: string;
     verificationStatus?: string;
+    isBlocked?: boolean;
+    blockedReason?: string;
   }
 }

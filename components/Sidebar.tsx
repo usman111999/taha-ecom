@@ -19,6 +19,7 @@ import {
   Settings,
   Headphones,
   Gift,
+  Bell,
 } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 
@@ -324,6 +325,11 @@ export default function Sidebar({
       label: "Referral Codes",
       href: "/admin/referral-codes",
       icon: Gift,
+    },
+    {
+      label: "Notifications",
+      href: "/admin/notifications",
+      icon: Bell,
     },
     {
       label: "Wallet",

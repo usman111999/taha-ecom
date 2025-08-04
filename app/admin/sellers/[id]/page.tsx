@@ -32,6 +32,8 @@ interface Seller {
   rejectionReason?: string;
   rating?: number;
   ratingCount?: number;
+  isBlocked?: boolean;
+  blockedReason?: string;
   createdAt: string;
 }
 
@@ -55,6 +57,8 @@ export default function AdminSellerDetailPage() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [imageZoom, setImageZoom] = useState(1);
   const [isUpdatingRating, setIsUpdatingRating] = useState(false);
+  const [blockReason, setBlockReason] = useState("");
+  const [isBlocking, setIsBlocking] = useState(false);
 
   const fetchSellerImages = useCallback(async () => {
     // Check if images are already loaded
@@ -189,6 +193,38 @@ export default function AdminSellerDetailPage() {
       toast.error("An error occurred while updating rating");
     } finally {
       setIsUpdatingRating(false);
+    }
+  };
+
+  const handleBlockSeller = async (action: "block" | "unblock") => {
+    try {
+      setIsBlocking(true);
+      const response = await fetch(`/api/admin/sellers/${sellerId}/block`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          action,
+          reason: action === "block" ? blockReason : undefined,
+        }),
+      });
+
+      if (response.ok) {
+        toast.success(`Seller ${action}ed successfully`);
+        // Refresh seller details
+        setTimeout(() => {
+          fetchSellerDetails();
+        }, 500);
+        setBlockReason("");
+      } else {
+        toast.error(`Failed to ${action} seller`);
+      }
+    } catch (error) {
+      console.error(`Error ${action}ing seller:`, error);
+      toast.error(`An error occurred while ${action}ing seller`);
+    } finally {
+      setIsBlocking(false);
     }
   };
 
@@ -426,6 +462,81 @@ export default function AdminSellerDetailPage() {
                 </div>
               </div>
             )}
+
+            {/* Block/Unblock Actions */}
+            <div className="card mt-6">
+              <div className="p-6 border-b border-border">
+                <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                  <Shield className="w-5 h-5" />
+                  Account Management
+                </h3>
+              </div>
+              <div className="p-6 space-y-4">
+                {seller.isBlocked ? (
+                  <div className="space-y-4">
+                    <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <XCircle className="w-5 h-5 text-red-600" />
+                        <span className="font-medium text-red-800">
+                          Account Blocked
+                        </span>
+                      </div>
+                      {seller.blockedReason && (
+                        <p className="text-sm text-red-700">
+                          {seller.blockedReason}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => handleBlockSeller("unblock")}
+                      disabled={isBlocking}
+                      className="w-full bg-green-600 text-white py-3 px-4 rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+                    >
+                      {isBlocking ? (
+                        <>
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                          Unblocking...
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle className="w-4 h-4" />
+                          Unblock Seller
+                        </>
+                      )}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <textarea
+                        value={blockReason}
+                        onChange={(e) => setBlockReason(e.target.value)}
+                        placeholder="Reason for blocking (required)"
+                        className="w-full p-3 border border-border rounded-lg resize-none"
+                        rows={3}
+                      />
+                      <button
+                        onClick={() => handleBlockSeller("block")}
+                        disabled={isBlocking || !blockReason.trim()}
+                        className="w-full bg-red-600 text-white py-3 px-4 rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+                      >
+                        {isBlocking ? (
+                          <>
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                            Blocking...
+                          </>
+                        ) : (
+                          <>
+                            <XCircle className="w-4 h-4" />
+                            Block Seller
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
 
           {/* ID Verification */}
