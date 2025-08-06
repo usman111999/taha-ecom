@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useState, Suspense, useEffect } from "react";
 import { motion } from "framer-motion";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Loader2, ShoppingBag } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -14,6 +14,25 @@ function SignInPage() {
   const [isLoading, setIsLoading] = useState(false);
 
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // Show message if redirected due to blocking, unblocking, or verification
+  useEffect(() => {
+    const message = searchParams?.get("message");
+    if (message === "blocked") {
+      toast.error("Your account has been blocked. Please contact support.", {
+        duration: 5000,
+      });
+    } else if (message === "unblocked") {
+      toast.success("Your account has been unblocked! You can now login.", {
+        duration: 5000,
+      });
+    } else if (message === "verified") {
+      toast.success("Your account has been verified! You can now login.", {
+        duration: 5000,
+      });
+    }
+  }, [searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,7 +58,11 @@ function SignInPage() {
             const statusResponse = await fetch("/api/seller/status");
             if (statusResponse.ok) {
               const statusData = await statusResponse.json();
-              if (statusData.verificationStatus === "pending") {
+
+              // Check if seller is blocked
+              if (statusData.isBlocked) {
+                router.push("/seller/blocked");
+              } else if (statusData.verificationStatus === "pending") {
                 router.push("/seller/pending");
               } else if (statusData.verificationStatus === "rejected") {
                 router.push("/seller/rejected");

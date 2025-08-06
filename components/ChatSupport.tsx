@@ -403,7 +403,7 @@ export default function ChatSupport({
   return (
     <div className="flex flex-col h-full bg-card border border-border rounded-lg">
       {/* Header */}
-      <div className="p-4 border-b border-border bg-sidebar">
+      <div className="p-4 border-b border-border bg-sidebar flex-shrink-0">
         <h2 className="text-lg font-semibold text-foreground">Support Chat</h2>
         <p className="text-sm text-muted-foreground">
           Get help from our support team
@@ -411,7 +411,7 @@ export default function ChatSupport({
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 overflow-y-auto p-4 space-y-4 min-h-0">
         {messages.length === 0 ? (
           <div className="text-center py-8">
             <p className="text-muted-foreground">
@@ -465,7 +465,7 @@ export default function ChatSupport({
 
       {/* Image Preview */}
       {imagePreview && (
-        <div className="p-4 border-t border-border">
+        <div className="p-4 border-t border-border flex-shrink-0">
           <div className="relative inline-block">
             <Image
               src={imagePreview}
@@ -485,7 +485,7 @@ export default function ChatSupport({
       )}
 
       {/* Input */}
-      <div className="p-4 border-t border-border">
+      <div className="p-4 border-t border-border flex-shrink-0">
         <div className="flex items-end space-x-2">
           <div className="flex-1">
             <textarea

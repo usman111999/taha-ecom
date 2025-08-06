@@ -24,6 +24,8 @@ export async function GET() {
     return NextResponse.json({
       verificationStatus: user.verificationStatus,
       rejectionReason: user.rejectionReason,
+      isBlocked: user.isBlocked,
+      blockedReason: user.blockedReason,
     });
   } catch (error) {
     console.error("Error fetching seller status:", error);

@@ -61,19 +61,51 @@ export const authOptions = {
           role: user.role,
           storeName: user.storeName,
           verificationStatus: user.verificationStatus,
+          isBlocked: user.isBlocked,
+          blockedReason: user.blockedReason,
         };
       },
     }),
   ],
   callbacks: {
-    async jwt({ token, user }: { token: JWT; user?: Record<string, unknown> }) {
+    async jwt({
+      token,
+      user,
+      trigger,
+    }: {
+      token: JWT;
+      user?: Record<string, unknown>;
+      trigger?: string;
+    }) {
       if (user) {
         token.role = String(user.role);
         token.storeName = user.storeName ? String(user.storeName) : undefined;
         token.verificationStatus = user.verificationStatus
           ? String(user.verificationStatus)
           : undefined;
+        token.isBlocked = user.isBlocked ? Boolean(user.isBlocked) : false;
+        token.blockedReason = user.blockedReason
+          ? String(user.blockedReason)
+          : undefined;
       }
+
+      // If session is being refreshed (e.g., via getSession()), fetch fresh user data
+      if (trigger === "update" && "sub" in token && token.sub) {
+        try {
+          await dbConnect();
+          const freshUser = await User.findById(token.sub);
+          if (freshUser) {
+            token.role = freshUser.role;
+            token.storeName = freshUser.storeName;
+            token.verificationStatus = freshUser.verificationStatus;
+            token.isBlocked = Boolean(freshUser.isBlocked);
+            token.blockedReason = freshUser.blockedReason;
+          }
+        } catch (error) {
+          console.error("Error refreshing token with fresh user data:", error);
+        }
+      }
+
       return token;
     },
     async session({ session, token }: { session: Session; token: JWT }) {
@@ -83,6 +115,8 @@ export const authOptions = {
         session.user.role = token.role as string;
         session.user.storeName = token.storeName as string;
         session.user.verificationStatus = token.verificationStatus as string;
+        session.user.isBlocked = token.isBlocked as boolean;
+        session.user.blockedReason = token.blockedReason as string;
       }
       return session;
     },

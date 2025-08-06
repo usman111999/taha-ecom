@@ -49,7 +49,44 @@ export default function SellerRejectedPage() {
     if (user?.verificationStatus === "rejected") {
       fetchRejectionReason();
     }
+
+    // Check current status immediately when page loads
+    checkVerificationStatusOnLoad();
   }, [session, status, router]);
+
+  // Auto-check status every 10 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      checkVerificationStatus();
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const checkVerificationStatusOnLoad = async () => {
+    try {
+      const response = await fetch("/api/seller/status");
+      if (response.ok) {
+        const data = await response.json();
+
+        // Check if seller is blocked
+        if (data.isBlocked) {
+          router.push("/seller/blocked");
+          return;
+        }
+
+        if (data.verificationStatus === "verified") {
+          router.push("/seller/dashboard");
+        } else if (data.verificationStatus === "pending") {
+          router.push("/seller/pending");
+        }
+        // If still rejected, stay on this page and continue loading rejection reason
+      }
+    } catch (error) {
+      console.error("Error checking status on load:", error);
+      // Don't show error toast on page load, just log it
+    }
+  };
 
   const fetchRejectionReason = async () => {
     try {
@@ -75,6 +112,14 @@ export default function SellerRejectedPage() {
       if (response.ok) {
         const data = await response.json();
         setLastChecked(new Date().toLocaleTimeString());
+
+        // Check if seller is blocked
+        if (data.isBlocked) {
+          toast.error("Your account has been blocked!");
+          router.push("/seller/blocked");
+          return;
+        }
+
         if (data.verificationStatus === "verified") {
           toast.success("Your account has been verified!");
           router.push("/seller/dashboard");

@@ -8,7 +8,7 @@ import { Clock, LogOut, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
 
 export default function SellerPendingPage() {
-  const { data: session, status } = useSession();
+  const { data: session, status, update } = useSession();
   const router = useRouter();
   const [isChecking, setIsChecking] = useState(false);
   const [lastChecked, setLastChecked] = useState<string | null>(null);
@@ -34,10 +34,53 @@ export default function SellerPendingPage() {
     }
 
     if (user?.verificationStatus === "verified") {
-      router.push("/seller/dashboard");
+      router.push("/auth/signin?role=seller&message=verified");
       return;
     }
+
+    // Check current status immediately when page loads
+    checkVerificationStatusOnLoad();
   }, [session, status, router]);
+
+  // Auto-check status every 10 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      checkVerificationStatus();
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const checkVerificationStatusOnLoad = async () => {
+    try {
+      const response = await fetch("/api/seller/status");
+      if (response.ok) {
+        const data = await response.json();
+
+        // Check if seller is blocked
+        if (data.isBlocked) {
+          // Force session refresh to get updated JWT token
+          await update();
+          router.push("/seller/blocked");
+          return;
+        }
+
+        if (data.verificationStatus === "verified") {
+          // Force session refresh to get updated JWT token
+          await update();
+          router.push("/auth/signin?role=seller&message=verified");
+        } else if (data.verificationStatus === "rejected") {
+          // Force session refresh to get updated JWT token
+          await update();
+          router.push("/seller/rejected");
+        }
+        // If still pending, stay on this page
+      }
+    } catch (error) {
+      console.error("Error checking status on load:", error);
+      // Don't show error toast on page load, just log it
+    }
+  };
 
   const checkVerificationStatus = async () => {
     setIsChecking(true);
@@ -46,13 +89,27 @@ export default function SellerPendingPage() {
       if (response.ok) {
         const data = await response.json();
         setLastChecked(new Date().toLocaleTimeString());
+
+        // Check if seller is blocked
+        if (data.isBlocked) {
+          toast.error("Your account has been blocked!");
+          // Force session refresh to get updated JWT token
+          await update();
+          router.push("/seller/blocked");
+          return;
+        }
+
         if (data.verificationStatus === "verified") {
-          toast.success("Your account has been verified!");
-          router.push("/seller/dashboard");
+          toast.success("Your account has been verified! Please login again.");
+          // Force session refresh to get updated JWT token
+          await update();
+          router.push("/auth/signin?role=seller&message=verified");
         } else if (data.verificationStatus === "rejected") {
           toast.error(
             `Account rejected: ${data.rejectionReason || "No reason provided"}`
           );
+          // Force session refresh to get updated JWT token
+          await update();
           router.push("/seller/rejected");
         } else {
           toast.success("Your account is still pending verification");
@@ -95,7 +152,7 @@ export default function SellerPendingPage() {
 
   // If user is already verified, redirect to dashboard
   if (user?.verificationStatus === "verified") {
-    router.push("/seller/dashboard");
+    router.push("/auth/signin?role=seller&message=verified");
     return null;
   }
 

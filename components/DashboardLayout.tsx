@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
+import { signOut } from "next-auth/react";
 import Sidebar from "./Sidebar";
 import type { SidebarProps } from "./Sidebar";
 
@@ -38,6 +39,54 @@ export default function DashboardLayout({
   const [isLoading, setIsLoading] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+  // Real-time status checking for sellers
+  useEffect(() => {
+    if (requiredRole !== "seller" || status === "loading" || !session) return;
+
+    const checkSellerStatus = async () => {
+      try {
+        const response = await fetch("/api/seller/status");
+        if (response.ok) {
+          const data = await response.json();
+
+          // If seller is now blocked, force logout (but only if not already on blocked page)
+          if (
+            data.isBlocked &&
+            !window.location.pathname.includes("/seller/blocked")
+          ) {
+            console.log("Seller blocked - forcing logout");
+            await signOut({
+              callbackUrl: "/auth/signin?role=seller&message=blocked",
+              redirect: true,
+            });
+            return;
+          }
+
+          // Handle verification status changes (but not if on blocked page)
+          if (!window.location.pathname.includes("/seller/blocked")) {
+            if (data.verificationStatus === "pending") {
+              router.push("/seller/pending");
+              return;
+            } else if (data.verificationStatus === "rejected") {
+              router.push("/seller/rejected");
+              return;
+            }
+          }
+        }
+      } catch (error) {
+        console.error("Error checking seller status:", error);
+      }
+    };
+
+    // Check status immediately
+    checkSellerStatus();
+
+    // Set up interval to check status every 30 seconds
+    const interval = setInterval(checkSellerStatus, 30000);
+
+    return () => clearInterval(interval);
+  }, [session, status, requiredRole, router]);
+
   useEffect(() => {
     if (status === "loading") return;
 
@@ -63,8 +112,13 @@ export default function DashboardLayout({
       return;
     }
 
-    // Check if seller is blocked
-    if (requiredRole === "seller" && user?.isBlocked) {
+    // Check if seller is blocked (this is from JWT token, but real-time check above will handle actual blocking)
+    // Only redirect to blocked page if not already there
+    if (
+      requiredRole === "seller" &&
+      user?.isBlocked &&
+      !window.location.pathname.includes("/seller/blocked")
+    ) {
       console.log("Seller is blocked, redirecting to blocked page");
       router.push("/seller/blocked");
       return;

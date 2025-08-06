@@ -4,8 +4,17 @@ import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Ban, AlertTriangle, Mail, LogOut } from "lucide-react";
+import {
+  Ban,
+  AlertTriangle,
+  Mail,
+  LogOut,
+  RefreshCw,
+  MessageCircle,
+} from "lucide-react";
 import { signOut } from "next-auth/react";
+import toast from "react-hot-toast";
+import ChatSupport from "@/components/ChatSupport";
 
 interface BlockedUser {
   id: string;
@@ -17,9 +26,12 @@ interface BlockedUser {
 }
 
 export default function BlockedSellerPage() {
-  const { data: session, status } = useSession();
+  const { data: session, status, update } = useSession();
   const router = useRouter();
   const [user, setUser] = useState<BlockedUser | null>(null);
+  const [isChecking, setIsChecking] = useState(false);
+  const [lastChecked, setLastChecked] = useState<string | null>(null);
+  const [showChat, setShowChat] = useState(false);
 
   useEffect(() => {
     if (status === "loading") return;
@@ -42,7 +54,109 @@ export default function BlockedSellerPage() {
     }
 
     setUser(userData);
+
+    // Check current status immediately when page loads
+    checkBlockStatusOnLoad();
   }, [session, status, router]);
+
+  // Auto-check status every 15 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      checkBlockStatus();
+    }, 15000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const checkBlockStatusOnLoad = async () => {
+    try {
+      const response = await fetch("/api/seller/status");
+      if (response.ok) {
+        const data = await response.json();
+
+        // Check if seller is no longer blocked - redirect to login page
+        if (!data.isBlocked) {
+          // Force session refresh to get updated JWT token
+          await update();
+          // Redirect to signin page with unblocked message
+          router.push("/auth/signin?role=seller&message=unblocked");
+          return;
+        }
+
+        // Check verification status as well
+        if (data.verificationStatus === "pending") {
+          // Force session refresh to get updated JWT token
+          await update();
+          router.push("/seller/pending");
+          return;
+        } else if (data.verificationStatus === "rejected") {
+          // Force session refresh to get updated JWT token
+          await update();
+          router.push("/seller/rejected");
+          return;
+        } else if (data.verificationStatus === "verified" && !data.isBlocked) {
+          // Force session refresh to get updated JWT token
+          await update();
+          // Redirect to signin page with unblocked message
+          router.push("/auth/signin?role=seller&message=unblocked");
+          return;
+        }
+      }
+    } catch (error) {
+      console.error("Error checking status on load:", error);
+      // Don't show error toast on page load, just log it
+    }
+  };
+
+  const checkBlockStatus = async () => {
+    setIsChecking(true);
+    try {
+      const response = await fetch("/api/seller/status");
+      if (response.ok) {
+        const data = await response.json();
+        setLastChecked(new Date().toLocaleTimeString());
+
+        // Check if seller is no longer blocked
+        if (!data.isBlocked) {
+          toast.success("Your account has been unblocked! Please login again.");
+          // Force session refresh to get updated JWT token
+          await update();
+          // Redirect to signin page with unblocked message
+          router.push("/auth/signin?role=seller&message=unblocked");
+          return;
+        }
+
+        // Check verification status as well
+        if (data.verificationStatus === "pending") {
+          toast.success("Your account is now pending verification");
+          // Force session refresh to get updated JWT token
+          await update();
+          router.push("/seller/pending");
+          return;
+        } else if (data.verificationStatus === "rejected") {
+          toast.error("Your account has been rejected");
+          // Force session refresh to get updated JWT token
+          await update();
+          router.push("/seller/rejected");
+          return;
+        } else if (data.verificationStatus === "verified" && !data.isBlocked) {
+          toast.success("Your account is now verified! Please login again.");
+          // Force session refresh to get updated JWT token
+          await update();
+          // Redirect to signin page with unblocked message
+          router.push("/auth/signin?role=seller&message=unblocked");
+          return;
+        }
+
+        // Still blocked
+        toast.error("Your account is still blocked");
+      }
+    } catch {
+      toast.error("Failed to check status");
+    } finally {
+      setIsChecking(false);
+    }
+  };
 
   const handleSignOut = async () => {
     await signOut({ callbackUrl: "/auth/signin" });
@@ -61,6 +175,30 @@ export default function BlockedSellerPage() {
 
   if (!user) {
     return null;
+  }
+
+  // If chat is open, show full-screen chat
+  if (showChat) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col">
+        {/* Header with back button */}
+        <div className="bg-card border-b border-border p-4 flex items-center justify-between">
+          <button
+            onClick={() => setShowChat(false)}
+            className="text-muted-foreground hover:text-foreground transition-colors"
+          >
+            ← Back to Blocked Page
+          </button>
+          <h1 className="text-lg font-semibold">Support Chat</h1>
+          <div></div>
+        </div>
+
+        {/* Chat component with fixed height */}
+        <div className="h-[90vh] overflow-hidden">
+          <ChatSupport />
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -147,11 +285,49 @@ export default function BlockedSellerPage() {
             </motion.div>
           )}
 
+          {/* Status Check Button */}
+          <motion.button
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.8 }}
+            onClick={checkBlockStatus}
+            disabled={isChecking}
+            className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mb-4"
+          >
+            <RefreshCw
+              className={`w-4 h-4 ${isChecking ? "animate-spin" : ""}`}
+            />
+            {isChecking ? "Checking Status..." : "Check Block Status"}
+          </motion.button>
+
+          {/* Last checked timestamp */}
+          {lastChecked && (
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="text-xs text-muted-foreground mb-4"
+            >
+              Last checked: {lastChecked}
+            </motion.p>
+          )}
+
+          {/* Chat Support Button */}
+          <motion.button
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.9 }}
+            onClick={() => setShowChat(true)}
+            className="w-full bg-green-600 text-white py-3 px-4 rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center gap-2 mb-4"
+          >
+            <MessageCircle className="w-4 h-4" />
+            Chat with Support
+          </motion.button>
+
           {/* Contact Info */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.8 }}
+            transition={{ delay: 1.0 }}
             className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6"
           >
             <div className="flex items-start gap-3">
@@ -161,8 +337,8 @@ export default function BlockedSellerPage() {
                   Need Help?
                 </p>
                 <p className="text-sm text-blue-700">
-                  If you believe this is an error or have questions, please
-                  contact our support team.
+                  If you believe this is an error or have questions, please use
+                  the chat support above or contact our support team.
                 </p>
               </div>
             </div>
@@ -172,7 +348,7 @@ export default function BlockedSellerPage() {
           <motion.button
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.9 }}
+            transition={{ delay: 1.1 }}
             onClick={handleSignOut}
             className="w-full bg-red-600 text-white py-3 px-4 rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center gap-2"
           >
