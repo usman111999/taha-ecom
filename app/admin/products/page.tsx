@@ -27,6 +27,15 @@ export default function AdminProductsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [addForm, setAddForm] = useState<Partial<Product>>({
+    title: "",
+    description: "",
+    price: 0,
+    image: "",
+    category: "",
+    isActive: true,
+  });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -85,7 +94,7 @@ export default function AdminProductsPage() {
 
   const handleEditFormChange = (
     field: keyof Product,
-    value: string | number
+    value: string | number | boolean
   ) => {
     setEditForm((prev) => ({
       ...prev,
@@ -93,17 +102,53 @@ export default function AdminProductsPage() {
     }));
   };
 
-  const handleSaveProduct = (productId: string) => {
-    setProducts((prev) =>
-      prev.map((p) =>
-        p._id === productId
-          ? { ...p, ...editForm, price: Number(editForm.price) }
-          : p
-      )
-    );
-    setEditingProductId(null);
-    setEditForm({});
-    setShowEditModal(false);
+  const handleSaveProduct = async (productId: string) => {
+    try {
+      setLoading(true);
+
+      const response = await fetch(`/api/admin/products/${productId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          title: editForm.title,
+          description: editForm.description,
+          price: Number(editForm.price),
+          image: editForm.image,
+          category: editForm.category,
+          isActive: editForm.isActive !== undefined ? editForm.isActive : true,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to update product");
+      }
+
+      const result = await response.json();
+
+      // Update local state with the response from server
+      setProducts((prev) =>
+        prev.map((p) => (p._id === productId ? { ...p, ...result.product } : p))
+      );
+
+      setEditingProductId(null);
+      setEditForm({});
+      setShowEditModal(false);
+
+      // Show success message (you can add a toast notification here)
+      alert("Product updated successfully!");
+    } catch (error) {
+      console.error("Error updating product:", error);
+      alert(
+        `Error updating product: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleCancelEdit = () => {
@@ -112,7 +157,86 @@ export default function AdminProductsPage() {
     setShowEditModal(false);
   };
 
-  const allCategories = Array.from(new Set(products.map((p) => p.category)));
+  const handleAddFormChange = (
+    field: keyof Product,
+    value: string | number | boolean
+  ) => {
+    setAddForm((prev) => ({
+      ...prev,
+      [field]: field === "price" ? Number(value) : value,
+    }));
+  };
+
+  const handleAddProduct = async () => {
+    try {
+      setLoading(true);
+
+      const response = await fetch("/api/admin/products", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          title: addForm.title,
+          description: addForm.description,
+          price: Number(addForm.price),
+          image: addForm.image,
+          category: addForm.category,
+          isActive: addForm.isActive,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to create product");
+      }
+
+      const result = await response.json();
+
+      // Add new product to local state
+      setProducts((prev) => [result.product, ...prev]);
+      setTotal((prev) => prev + 1);
+
+      // Reset form and close modal
+      setAddForm({
+        title: "",
+        description: "",
+        price: 0,
+        image: "",
+        category: "",
+        isActive: true,
+      });
+      setShowAddModal(false);
+
+      // Show success message
+      alert("Product created successfully!");
+    } catch (error) {
+      console.error("Error creating product:", error);
+      alert(
+        `Error creating product: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCancelAdd = () => {
+    setAddForm({
+      title: "",
+      description: "",
+      price: 0,
+      image: "",
+      category: "",
+      isActive: true,
+    });
+    setShowAddModal(false);
+  };
+
+  const allCategories = Array.from(
+    new Set(products.map((p) => p.category))
+  ).filter((cat) => cat !== "toy");
 
   return (
     <DashboardLayout requiredRole="admin" title="Product Management">
@@ -139,6 +263,12 @@ export default function AdminProductsPage() {
               onClick={() => setCurrentPage(1)}
             >
               Search
+            </button>
+            <button
+              className="btn-primary px-4 py-2 bg-green-600 hover:bg-green-700"
+              onClick={() => setShowAddModal(true)}
+            >
+              Add Product
             </button>
           </div>
         </div>
@@ -378,26 +508,41 @@ export default function AdminProductsPage() {
                   <label className="block text-sm font-medium mb-2 text-gray-300">
                     Category
                   </label>
-                  <select
-                    value={editForm.category ?? ""}
-                    onChange={(e) =>
-                      handleEditFormChange("category", e.target.value)
-                    }
-                    className="input w-full bg-zinc-800 text-white border-zinc-700 px-4 py-2"
-                    required
-                  >
-                    {editForm.category &&
-                      !allCategories.includes(editForm.category) && (
-                        <option value={editForm.category}>
-                          {editForm.category}
+                  <div className="flex gap-2">
+                    <select
+                      value={editForm.category ?? ""}
+                      onChange={(e) =>
+                        handleEditFormChange("category", e.target.value)
+                      }
+                      className="input flex-1 bg-zinc-800 text-white border-zinc-700 px-4 py-2"
+                      required
+                    >
+                      {editForm.category &&
+                        !allCategories.includes(editForm.category) && (
+                          <option value={editForm.category}>
+                            {editForm.category}
+                          </option>
+                        )}
+                      {allCategories.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
                         </option>
-                      )}
-                    {allCategories.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      placeholder="Or type new category"
+                      onChange={(e) => {
+                        if (e.target.value.trim()) {
+                          handleEditFormChange(
+                            "category",
+                            e.target.value.trim()
+                          );
+                        }
+                      }}
+                      className="input flex-1 bg-zinc-800 text-white border-zinc-700 px-4 py-2"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-2 text-gray-300">
@@ -422,6 +567,45 @@ export default function AdminProductsPage() {
                     required
                   />
                 </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-300">
+                    Active Status
+                  </label>
+                  <div className="flex items-center space-x-3">
+                    <label className="flex items-center">
+                      <input
+                        type="radio"
+                        name="isActive"
+                        value="true"
+                        checked={editForm.isActive === true}
+                        onChange={(e) =>
+                          handleEditFormChange(
+                            "isActive",
+                            e.target.value === "true"
+                          )
+                        }
+                        className="mr-2"
+                      />
+                      <span className="text-sm text-gray-300">Active</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="radio"
+                        name="isActive"
+                        value="false"
+                        checked={editForm.isActive === false}
+                        onChange={(e) =>
+                          handleEditFormChange(
+                            "isActive",
+                            e.target.value === "false"
+                          )
+                        }
+                        className="mr-2"
+                      />
+                      <span className="text-sm text-gray-300">Inactive</span>
+                    </label>
+                  </div>
+                </div>
                 <div className="flex justify-end gap-2 pt-6">
                   <button
                     type="button"
@@ -432,9 +616,190 @@ export default function AdminProductsPage() {
                   </button>
                   <button
                     type="submit"
-                    className="btn-primary px-4 py-2 bg-green-600 text-white hover:bg-green-700"
+                    disabled={loading}
+                    className="btn-primary px-4 py-2 bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Save
+                    {loading ? "Saving..." : "Save"}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Add Product Modal */}
+      <AnimatePresence>
+        {showAddModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-md bg-black/30"
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="bg-zinc-900 rounded-xl shadow-lg p-10 w-full max-w-lg text-white space-y-6 overflow-y-auto max-h-[90vh]"
+            >
+              <h2 className="text-2xl font-bold mb-6 text-white">
+                Add New Product
+              </h2>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleAddProduct();
+                }}
+                className="space-y-6"
+              >
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-300">
+                    Title
+                  </label>
+                  <input
+                    type="text"
+                    value={addForm.title}
+                    onChange={(e) =>
+                      handleAddFormChange("title", e.target.value)
+                    }
+                    className="input w-full bg-zinc-800 text-white border-zinc-700 px-4 py-2"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-300">
+                    Description
+                  </label>
+                  <textarea
+                    value={addForm.description}
+                    onChange={(e) =>
+                      handleAddFormChange("description", e.target.value)
+                    }
+                    className="input w-full bg-zinc-800 text-white border-zinc-700 px-4 py-2"
+                    rows={3}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-300">
+                    Image URL
+                  </label>
+                  <input
+                    type="text"
+                    value={addForm.image}
+                    onChange={(e) =>
+                      handleAddFormChange("image", e.target.value)
+                    }
+                    className="input w-full bg-zinc-800 text-white border-zinc-700 px-4 py-2"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-300">
+                    Category
+                  </label>
+                  <div className="flex gap-2">
+                    <select
+                      value={addForm.category}
+                      onChange={(e) =>
+                        handleAddFormChange("category", e.target.value)
+                      }
+                      className="input flex-1 bg-zinc-800 text-white border-zinc-700 px-4 py-2"
+                      required
+                    >
+                      <option value="">Select a category</option>
+                      {allCategories.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      placeholder="Or type new category"
+                      onChange={(e) => {
+                        if (e.target.value.trim()) {
+                          handleAddFormChange(
+                            "category",
+                            e.target.value.trim()
+                          );
+                        }
+                      }}
+                      className="input flex-1 bg-zinc-800 text-white border-zinc-700 px-4 py-2"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-300">
+                    Price
+                  </label>
+                  <input
+                    type="number"
+                    value={addForm.price}
+                    onChange={(e) =>
+                      handleAddFormChange("price", e.target.value)
+                    }
+                    className="input w-full bg-zinc-800 text-white border-zinc-700 px-4 py-2"
+                    min="0"
+                    step="0.01"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-300">
+                    Active Status
+                  </label>
+                  <div className="flex items-center space-x-3">
+                    <label className="flex items-center">
+                      <input
+                        type="radio"
+                        name="addIsActive"
+                        value="true"
+                        checked={addForm.isActive === true}
+                        onChange={(e) =>
+                          handleAddFormChange(
+                            "isActive",
+                            e.target.value === "true"
+                          )
+                        }
+                        className="mr-2"
+                      />
+                      <span className="text-sm text-gray-300">Active</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="radio"
+                        name="addIsActive"
+                        value="false"
+                        checked={addForm.isActive === false}
+                        onChange={(e) =>
+                          handleAddFormChange(
+                            "isActive",
+                            e.target.value === "false"
+                          )
+                        }
+                        className="mr-2"
+                      />
+                      <span className="text-sm text-gray-300">Inactive</span>
+                    </label>
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2 pt-6">
+                  <button
+                    type="button"
+                    onClick={handleCancelAdd}
+                    className="btn-secondary px-4 py-2 bg-zinc-800 text-white border-zinc-700 hover:bg-zinc-700"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="btn-primary px-4 py-2 bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {loading ? "Creating..." : "Create Product"}
                   </button>
                 </div>
               </form>

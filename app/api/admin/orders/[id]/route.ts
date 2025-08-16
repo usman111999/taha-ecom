@@ -19,7 +19,6 @@ export async function GET(
 
     const order = await Order.findById(id)
       .populate("sellerId", "storeName email phone address verificationStatus")
-      .populate("productId", "title image price description")
       .lean();
 
     if (!order) {

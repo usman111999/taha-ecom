@@ -46,38 +46,41 @@ export async function POST(request: NextRequest) {
 
     await dbConnect();
 
-    const formData = await request.formData();
-    const title = formData.get("title") as string;
-    const description = formData.get("description") as string;
-    const price = parseFloat(formData.get("price") as string);
-    const image = formData.get("image") as File;
+    const body = await request.json();
+    const { title, description, price, image, category, isActive } = body;
 
-    if (!title || !description || !price || !image) {
+    if (!title || !description || !price || !image || !category) {
       return NextResponse.json(
         { message: "All fields are required" },
         { status: 400 }
       );
     }
 
-    // For now, we'll store the image as base64 (in production, use cloud storage)
-    const bytes = await image.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-    const base64Image = buffer.toString("base64");
-    const imageUrl = `data:${image.type};base64,${base64Image}`;
+    // Validate price
+    if (typeof price !== "number" || price < 0) {
+      return NextResponse.json(
+        { message: "Price must be a positive number" },
+        { status: 400 }
+      );
+    }
 
     const product = new Product({
       title,
       description,
-      price,
-      image: imageUrl,
+      price: Number(price),
+      image,
+      category,
       sellerId: null, // Admin products don't have a seller
-      isActive: true,
+      isActive: isActive !== undefined ? isActive : true,
     });
 
     await product.save();
 
     return NextResponse.json(
-      { message: "Product created successfully" },
+      {
+        message: "Product created successfully",
+        product: product,
+      },
       { status: 201 }
     );
   } catch (error) {

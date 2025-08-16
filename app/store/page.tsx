@@ -57,7 +57,9 @@ export default function Store() {
   }, []);
 
   // Extract unique categories
-  const categories = [...new Set(products.map((p) => p.category))];
+  const categories = [...new Set(products.map((p) => p.category))].filter(
+    (cat) => cat !== "toy"
+  );
 
   // Filtering and sorting
   const filteredAndSortedProducts = products

@@ -15,10 +15,19 @@ import {
   Search,
   DollarSign,
   Calendar,
+  Trash2,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import DashboardLayout from "@/components/DashboardLayout";
 import Image from "next/image";
+
+interface OrderItem {
+  productId: string;
+  title: string;
+  price: number;
+  image: string;
+  quantity: number;
+}
 
 interface Order {
   _id: string;
@@ -26,11 +35,7 @@ interface Order {
     storeName: string;
     email: string;
   };
-  productId: {
-    title: string;
-    image: string;
-  };
-  quantity: number;
+  orderItems: OrderItem[];
   totalAmount: number;
   commission: number;
   buyerName: string;
@@ -56,7 +61,7 @@ export default function AdminOrdersPage() {
   >([]);
 
   const [sellerProducts, setSellerProducts] = useState<
-    Array<{ _id: string; title: string; price: number }>
+    Array<{ _id: string; title: string; price: number; image: string }>
   >([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -64,13 +69,12 @@ export default function AdminOrdersPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [formData, setFormData] = useState({
     sellerId: "",
-    productId: "",
-    quantity: "1",
     buyerName: "",
     buyerEmail: "",
     buyerPhone: "",
     buyerAddress: "",
   });
+  const [selectedProducts, setSelectedProducts] = useState<OrderItem[]>([]);
   const [sellerSearchTerm, setSellerSearchTerm] = useState("");
   const [sellerDropdownOpen, setSellerDropdownOpen] = useState(false);
   const sellerDropdownRef = useRef<HTMLDivElement>(null);
@@ -166,6 +170,11 @@ export default function AdminOrdersPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (selectedProducts.length === 0) {
+      toast.error("Please select at least one product");
+      return;
+    }
+
     try {
       const response = await fetch("/api/admin/orders", {
         method: "POST",
@@ -174,7 +183,10 @@ export default function AdminOrdersPage() {
         },
         body: JSON.stringify({
           ...formData,
-          quantity: parseInt(formData.quantity),
+          orderItems: selectedProducts.map((item) => ({
+            productId: item.productId,
+            quantity: item.quantity,
+          })),
         }),
       });
 
@@ -214,13 +226,12 @@ export default function AdminOrdersPage() {
   const resetForm = () => {
     setFormData({
       sellerId: "",
-      productId: "",
-      quantity: "1",
       buyerName: "",
       buyerEmail: "",
       buyerPhone: "",
       buyerAddress: "",
     });
+    setSelectedProducts([]);
     setSellerProducts([]);
     setShowAddForm(false);
     setSellerSearchTerm("");
@@ -230,12 +241,63 @@ export default function AdminOrdersPage() {
   };
 
   const handleSellerChange = (sellerId: string) => {
-    setFormData({ ...formData, sellerId, productId: "" });
+    setFormData({ ...formData, sellerId });
+    setSelectedProducts([]);
     fetchSellerProducts(sellerId);
   };
 
-  const handleProductChange = (productId: string) => {
-    setFormData({ ...formData, productId });
+  const addProductToOrder = (product: {
+    _id: string;
+    title: string;
+    price: number;
+    image: string;
+  }) => {
+    const existingProduct = selectedProducts.find(
+      (p) => p.productId === product._id
+    );
+
+    if (existingProduct) {
+      setSelectedProducts((prev) =>
+        prev.map((p) =>
+          p.productId === product._id ? { ...p, quantity: p.quantity + 1 } : p
+        )
+      );
+    } else {
+      setSelectedProducts((prev) => [
+        ...prev,
+        {
+          productId: product._id,
+          title: product.title,
+          price: product.price,
+          image: product.image,
+          quantity: 1,
+        },
+      ]);
+    }
+    setProductDropdownOpen(false);
+  };
+
+  const removeProductFromOrder = (productId: string) => {
+    setSelectedProducts((prev) =>
+      prev.filter((p) => p.productId !== productId)
+    );
+  };
+
+  const updateProductQuantity = (productId: string, newQuantity: number) => {
+    if (newQuantity < 1) return;
+
+    setSelectedProducts((prev) =>
+      prev.map((p) =>
+        p.productId === productId ? { ...p, quantity: newQuantity } : p
+      )
+    );
+  };
+
+  const getTotalAmount = () => {
+    return selectedProducts.reduce(
+      (total, item) => total + item.price * item.quantity,
+      0
+    );
   };
 
   const getStatusColor = (status: string) => {
@@ -562,7 +624,7 @@ export default function AdminOrdersPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-foreground mb-3">
-                  Select Product
+                  Select Products
                 </label>
                 <div className="relative" ref={productDropdownRef}>
                   <button
@@ -573,17 +635,8 @@ export default function AdminOrdersPage() {
                     aria-expanded={productDropdownOpen}
                     disabled={!formData.sellerId}
                   >
-                    {formData.productId
-                      ? (() => {
-                          const product = sellerProducts.find(
-                            (p) => p._id === formData.productId
-                          );
-                          return product
-                            ? `${product.title} - $${product.price}`
-                            : "Choose a product";
-                        })()
-                      : formData.sellerId
-                      ? "Choose a product"
+                    {formData.sellerId
+                      ? "Choose products to add to order"
                       : "Please select a seller first"}
                     <svg
                       className={`w-4 h-4 ml-2 transition-transform ${
@@ -630,24 +683,28 @@ export default function AdminOrdersPage() {
                             <li
                               key={product._id}
                               role="option"
-                              aria-selected={formData.productId === product._id}
-                              className={`px-4 py-3 cursor-pointer hover:bg-sidebar-hover ${
-                                formData.productId === product._id
-                                  ? "bg-primary/10 text-primary font-semibold"
-                                  : ""
-                              }`}
-                              onClick={() => {
-                                handleProductChange(product._id);
-                                setProductDropdownOpen(false);
-                              }}
+                              className="px-4 py-3 cursor-pointer hover:bg-sidebar-hover"
+                              onClick={() => addProductToOrder(product)}
                             >
-                              <div className="flex flex-col">
-                                <span className="font-medium text-foreground">
-                                  {product.title}
-                                </span>
-                                <span className="text-sm text-muted-foreground">
-                                  ${product.price}
-                                </span>
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center">
+                                  <Image
+                                    src={product.image}
+                                    alt={product.title}
+                                    width={40}
+                                    height={40}
+                                    className="w-10 h-10 rounded-lg object-cover mr-3"
+                                  />
+                                  <div>
+                                    <span className="font-medium text-foreground">
+                                      {product.title}
+                                    </span>
+                                    <span className="text-sm text-muted-foreground block">
+                                      ${product.price}
+                                    </span>
+                                  </div>
+                                </div>
+                                <Plus className="w-4 h-4 text-primary" />
                               </div>
                             </li>
                           ))}
@@ -674,22 +731,92 @@ export default function AdminOrdersPage() {
                 )}
               </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-3">
-                  Quantity
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  value={formData.quantity}
-                  onChange={(e) =>
-                    setFormData({ ...formData, quantity: e.target.value })
-                  }
-                  required
-                  className="input w-full px-4 py-3 text-base"
-                />
+
+            {/* Selected Products Cart */}
+            {selectedProducts.length > 0 && (
+              <div className="border border-border rounded-lg p-4">
+                <h3 className="text-lg font-medium text-foreground mb-4">
+                  Selected Products ({selectedProducts.length})
+                </h3>
+                <div className="space-y-3">
+                  {selectedProducts.map((item) => (
+                    <div
+                      key={item.productId}
+                      className="flex items-center justify-between p-3 bg-sidebar-hover rounded-lg"
+                    >
+                      <div className="flex items-center">
+                        <Image
+                          src={item.image}
+                          alt={item.title}
+                          width={40}
+                          height={40}
+                          className="w-10 h-10 rounded-lg object-cover mr-3"
+                        />
+                        <div>
+                          <div className="font-medium text-foreground">
+                            {item.title}
+                          </div>
+                          <div className="text-sm text-muted-foreground">
+                            ${item.price} each
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-3">
+                        <div className="flex items-center space-x-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateProductQuantity(
+                                item.productId,
+                                item.quantity - 1
+                              )
+                            }
+                            className="w-8 h-8 rounded-full bg-background border border-border flex items-center justify-center hover:bg-sidebar-hover"
+                          >
+                            -
+                          </button>
+                          <span className="w-12 text-center font-medium">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateProductQuantity(
+                                item.productId,
+                                item.quantity + 1
+                              )
+                            }
+                            className="w-8 h-8 rounded-full bg-background border border-border flex items-center justify-center hover:bg-sidebar-hover"
+                          >
+                            +
+                          </button>
+                        </div>
+                        <div className="text-right">
+                          <div className="font-medium text-foreground">
+                            {formatCurrency(item.price * item.quantity)}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeProductFromOrder(item.productId)}
+                          className="text-red-500 hover:text-red-700 p-1"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                  <div className="border-t border-border pt-3">
+                    <div className="flex justify-between items-center text-lg font-semibold">
+                      <span>Total Amount:</span>
+                      <span>{formatCurrency(getTotalAmount())}</span>
+                    </div>
+                  </div>
+                </div>
               </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-medium text-foreground mb-3">
                   Buyer Name
@@ -704,8 +831,6 @@ export default function AdminOrdersPage() {
                   className="input w-full px-4 py-3 text-base"
                 />
               </div>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-medium text-foreground mb-3">
                   Buyer Email
@@ -720,6 +845,8 @@ export default function AdminOrdersPage() {
                   className="input w-full px-4 py-3 text-base"
                 />
               </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-medium text-foreground mb-3">
                   Buyer Phone
@@ -734,25 +861,26 @@ export default function AdminOrdersPage() {
                   className="input w-full px-4 py-3 text-base"
                 />
               </div>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-3">
-                Buyer Address
-              </label>
-              <textarea
-                value={formData.buyerAddress}
-                onChange={(e) =>
-                  setFormData({ ...formData, buyerAddress: e.target.value })
-                }
-                required
-                rows={4}
-                className="input w-full px-4 py-3 text-base resize-none"
-              />
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-3">
+                  Buyer Address
+                </label>
+                <textarea
+                  value={formData.buyerAddress}
+                  onChange={(e) =>
+                    setFormData({ ...formData, buyerAddress: e.target.value })
+                  }
+                  required
+                  rows={3}
+                  className="input w-full px-4 py-3 text-base resize-none"
+                />
+              </div>
             </div>
             <div className="flex gap-4 pt-4">
               <button
                 type="submit"
                 className="btn-primary px-8 py-3 text-base font-medium"
+                disabled={selectedProducts.length === 0}
               >
                 Place Order
               </button>
@@ -814,22 +942,26 @@ export default function AdminOrdersPage() {
                     className="hover:bg-sidebar-hover transition-colors"
                   >
                     <td className="px-6 py-4">
-                      <div className="flex items-center">
-                        <Image
-                          src={order.productId.image}
-                          alt={order.productId.title}
-                          width={40}
-                          height={40}
-                          className="w-10 h-10 rounded-lg object-cover mr-3"
-                        />
-                        <div>
-                          <div className="text-sm font-medium text-foreground">
-                            {order.productId.title}
+                      <div className="space-y-2">
+                        {order.orderItems.map((item, index) => (
+                          <div key={index} className="flex items-center">
+                            <Image
+                              src={item.image}
+                              alt={item.title}
+                              width={40}
+                              height={40}
+                              className="w-10 h-10 rounded-lg object-cover mr-3"
+                            />
+                            <div>
+                              <div className="text-sm font-medium text-foreground">
+                                {item.title}
+                              </div>
+                              <div className="text-sm text-muted-foreground">
+                                Qty: {item.quantity} × ${item.price}
+                              </div>
+                            </div>
                           </div>
-                          <div className="text-sm text-muted-foreground">
-                            Qty: {order.quantity}
-                          </div>
-                        </div>
+                        ))}
                       </div>
                     </td>
                     <td className="px-6 py-4">

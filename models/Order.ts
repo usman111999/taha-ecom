@@ -1,9 +1,16 @@
 import mongoose from "mongoose";
 
-export interface IOrder extends mongoose.Document {
-  sellerId: mongoose.Types.ObjectId;
+export interface IOrderItem {
   productId: mongoose.Types.ObjectId;
   quantity: number;
+  price: number;
+  title: string;
+  image: string;
+}
+
+export interface IOrder extends mongoose.Document {
+  sellerId: mongoose.Types.ObjectId;
+  orderItems: IOrderItem[];
   totalAmount: number;
   commission: number;
   buyerName: string;
@@ -18,6 +25,32 @@ export interface IOrder extends mongoose.Document {
   updatedAt: Date;
 }
 
+const orderItemSchema = new mongoose.Schema<IOrderItem>({
+  productId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Product",
+    required: true,
+  },
+  quantity: {
+    type: Number,
+    required: true,
+    min: 1,
+  },
+  price: {
+    type: Number,
+    required: true,
+    min: 0,
+  },
+  title: {
+    type: String,
+    required: true,
+  },
+  image: {
+    type: String,
+    required: true,
+  },
+});
+
 const orderSchema = new mongoose.Schema<IOrder>(
   {
     sellerId: {
@@ -25,15 +58,15 @@ const orderSchema = new mongoose.Schema<IOrder>(
       ref: "User",
       required: true,
     },
-    productId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Product",
+    orderItems: {
+      type: [orderItemSchema],
       required: true,
-    },
-    quantity: {
-      type: Number,
-      required: true,
-      min: 1,
+      validate: {
+        validator: function (items: IOrderItem[]) {
+          return items && items.length > 0;
+        },
+        message: "Order must contain at least one item",
+      },
     },
     totalAmount: {
       type: Number,

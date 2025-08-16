@@ -67,7 +67,7 @@ export default function SellerProductsPage() {
 
   const categories = Array.from(
     new Set(products.map((product) => product.category))
-  );
+  ).filter((cat) => cat !== "toy");
 
   const filteredProducts = products.filter((product) => {
     const matchesSearch = product.title

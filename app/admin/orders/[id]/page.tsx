@@ -23,6 +23,14 @@ import DashboardLayout from "@/components/DashboardLayout";
 import toast from "react-hot-toast";
 import Image from "next/image";
 
+interface OrderItem {
+  productId: string;
+  title: string;
+  image: string;
+  price: number;
+  quantity: number;
+}
+
 interface OrderDetails {
   _id: string;
   sellerId: {
@@ -33,14 +41,7 @@ interface OrderDetails {
     address?: string;
     verificationStatus: string;
   };
-  productId: {
-    _id: string;
-    title: string;
-    image: string;
-    price: number;
-    description: string;
-  };
-  quantity: number;
+  orderItems: OrderItem[];
   totalAmount: number;
   commission: number;
   buyerName: string;
@@ -103,7 +104,12 @@ export default function AdminOrderDetailsPage() {
 
       if (response.ok) {
         toast.success("Order status updated successfully");
-        // fetchOrderDetails(); // Refresh data - This line was removed as per the edit hint
+        // Refresh the order data
+        const refreshResponse = await fetch(`/api/admin/orders/${id}`);
+        if (refreshResponse.ok) {
+          const refreshData = await refreshResponse.json();
+          setOrder(refreshData);
+        }
       } else {
         toast.error("Failed to update order status");
       }
@@ -249,54 +255,78 @@ export default function AdminOrderDetailsPage() {
           >
             <div className="p-6 border-b border-border">
               <h2 className="text-lg font-semibold text-foreground">
-                Product Details
+                Order Items ({order.orderItems.length})
               </h2>
             </div>
-            <div className="p-6">
-              <div className="flex items-start space-x-4">
-                <Image
-                  src={order.productId.image}
-                  alt={order.productId.title}
-                  width={80}
-                  height={80}
-                  className="w-20 h-20 rounded-lg object-cover"
-                />
-                <div className="flex-1">
-                  <h3 className="text-lg font-semibold text-foreground mb-2">
-                    {order.productId.title}
-                  </h3>
-                  <p className="text-muted-foreground mb-3">
-                    {order.productId.description}
-                  </p>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-4">
-                      <span className="text-lg font-bold text-foreground">
-                        {formatCurrency(order.productId.price)}
-                      </span>
-                      <span className="text-muted-foreground">
-                        Quantity: {order.quantity}
-                      </span>
+            <div className="p-6 space-y-4">
+              {order.orderItems.map((item, index) => (
+                <div
+                  key={index}
+                  className="flex items-start space-x-4 p-4 border border-border rounded-lg"
+                >
+                  <Image
+                    src={item.image}
+                    alt={item.title}
+                    width={80}
+                    height={80}
+                    className="w-20 h-20 rounded-lg object-cover"
+                  />
+                  <div className="flex-1">
+                    <h3 className="text-lg font-semibold text-foreground mb-2">
+                      {item.title}
+                    </h3>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-4">
+                        <span className="text-lg font-bold text-foreground">
+                          {formatCurrency(item.price)}
+                        </span>
+                        <span className="text-muted-foreground">
+                          Quantity: {item.quantity}
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-lg font-bold text-foreground">
+                          {formatCurrency(item.price * item.quantity)}
+                        </div>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <div className="text-lg font-bold text-foreground">
-                        {formatCurrency(order.totalAmount)}
-                      </div>
-                      <div className="text-sm text-success">
-                        Commission: {formatCurrency(order.commission)}
-                      </div>
-                      <div
-                        className={`text-xs font-medium ${
-                          order.paymentStatus === "paid"
-                            ? "text-success"
-                            : order.paymentStatus === "failed"
-                            ? "text-destructive"
-                            : "text-warning"
-                        }`}
-                      >
-                        Payment:{" "}
-                        {order.paymentStatus.charAt(0).toUpperCase() +
-                          order.paymentStatus.slice(1)}
-                      </div>
+                  </div>
+                </div>
+              ))}
+
+              {/* Order Summary */}
+              <div className="border-t border-border pt-4 mt-4">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="text-sm text-muted-foreground">
+                      Subtotal
+                    </div>
+                    <div className="text-sm font-medium text-foreground">
+                      {formatCurrency(order.totalAmount)}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div className="text-sm text-muted-foreground">
+                      Commission (15%)
+                    </div>
+                    <div className="text-sm font-medium text-success">
+                      {formatCurrency(order.commission)}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between pt-2 border-t border-border">
+                    <div className="text-lg font-semibold text-foreground">
+                      Order Total
+                    </div>
+                    <div className="text-lg font-bold text-foreground">
+                      {formatCurrency(order.totalAmount)}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div className="text-sm text-muted-foreground">
+                      Seller Receives
+                    </div>
+                    <div className="text-sm font-medium text-primary">
+                      {formatCurrency(order.totalAmount - order.commission)}
                     </div>
                   </div>
                 </div>
@@ -349,58 +379,34 @@ export default function AdminOrderDetailsPage() {
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center justify-between">
-                  <div className="text-sm text-muted-foreground">
-                    Order Total
-                  </div>
-                  <div className="text-lg font-bold text-foreground">
-                    {formatCurrency(order.totalAmount)}
-                  </div>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="text-sm text-muted-foreground">
-                    Commission (15%)
-                  </div>
-                  <div className="text-lg font-bold text-success">
-                    {formatCurrency(order.commission)}
-                  </div>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="text-sm text-muted-foreground">
-                    Seller Receives
-                  </div>
-                  <div className="text-lg font-bold text-primary">
-                    {formatCurrency(order.totalAmount + order.commission)}
-                  </div>
-                </div>
-              </div>
 
-              {/* Status Update */}
-              <div className="mt-6 pt-6 border-t border-border">
-                <h3 className="text-sm font-medium text-foreground mb-3">
-                  Update Order Status
-                </h3>
-                <div className="flex gap-2">
-                  {["pending", "confirmed", "on_the_way", "delivered"].map(
-                    (statusOption) => (
-                      <button
-                        key={statusOption}
-                        onClick={() => handleStatusUpdate(statusOption)}
-                        disabled={order.status === statusOption}
-                        className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                          order.status === statusOption
-                            ? "bg-primary text-white cursor-not-allowed"
-                            : "bg-sidebar-hover hover:bg-accent text-foreground"
-                        }`}
-                      >
-                        {statusOption
-                          .replace("_", " ")
-                          .charAt(0)
-                          .toUpperCase() +
-                          statusOption.replace("_", " ").slice(1)}
-                      </button>
-                    )
-                  )}
+                {/* Status Update */}
+                <div className="pt-4 border-t border-border">
+                  <h3 className="text-sm font-medium text-foreground mb-3">
+                    Update Order Status
+                  </h3>
+                  <div className="flex gap-2 flex-wrap">
+                    {["pending", "confirmed", "on_the_way", "delivered"].map(
+                      (statusOption) => (
+                        <button
+                          key={statusOption}
+                          onClick={() => handleStatusUpdate(statusOption)}
+                          disabled={order.status === statusOption}
+                          className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                            order.status === statusOption
+                              ? "bg-primary text-white cursor-not-allowed"
+                              : "bg-sidebar-hover hover:bg-accent text-foreground"
+                          }`}
+                        >
+                          {statusOption
+                            .replace("_", " ")
+                            .charAt(0)
+                            .toUpperCase() +
+                            statusOption.replace("_", " ").slice(1)}
+                        </button>
+                      )
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

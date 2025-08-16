@@ -16,7 +16,6 @@ export async function GET() {
 
     const orders = await Order.find()
       .populate("sellerId", "storeName email")
-      .populate("productId", "title image price")
       .sort({ createdAt: -1 });
 
     return NextResponse.json(orders);
@@ -39,8 +38,7 @@ export async function POST(request: NextRequest) {
 
     const {
       sellerId,
-      productId,
-      quantity,
+      orderItems,
       buyerName,
       buyerEmail,
       buyerPhone,
@@ -49,38 +47,64 @@ export async function POST(request: NextRequest) {
 
     if (
       !sellerId ||
-      !productId ||
-      !quantity ||
+      !orderItems ||
+      !Array.isArray(orderItems) ||
+      orderItems.length === 0 ||
       !buyerName ||
       !buyerEmail ||
       !buyerPhone ||
       !buyerAddress
     ) {
       return NextResponse.json(
-        { message: "All fields are required" },
+        {
+          message:
+            "All fields are required and orderItems must be a non-empty array",
+        },
         { status: 400 }
       );
     }
 
     await dbConnect();
 
-    // Get product details
-    const product = await Product.findById(productId);
-    if (!product) {
-      return NextResponse.json(
-        { message: "Product not found" },
-        { status: 404 }
-      );
+    // Validate and process each order item
+    const processedOrderItems = [];
+    let totalAmount = 0;
+
+    for (const item of orderItems) {
+      if (!item.productId || !item.quantity || item.quantity < 1) {
+        return NextResponse.json(
+          { message: "Invalid order item data" },
+          { status: 400 }
+        );
+      }
+
+      // Get product details
+      const product = await Product.findById(item.productId);
+      if (!product) {
+        return NextResponse.json(
+          { message: `Product with ID ${item.productId} not found` },
+          { status: 404 }
+        );
+      }
+
+      const itemTotal = product.price * item.quantity;
+      totalAmount += itemTotal;
+
+      processedOrderItems.push({
+        productId: item.productId,
+        quantity: item.quantity,
+        price: product.price,
+        title: product.title,
+        image: product.image,
+      });
     }
 
-    // Calculate totals
-    const totalAmount = product.price * quantity;
-    const commission = totalAmount * 0.15; // 15% commission
+    // Calculate commission (15% of total amount)
+    const commission = totalAmount * 0.15;
 
     const order = new Order({
       sellerId,
-      productId,
-      quantity,
+      orderItems: processedOrderItems,
       totalAmount,
       commission,
       buyerName,
