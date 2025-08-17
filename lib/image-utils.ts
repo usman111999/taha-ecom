@@ -76,3 +76,59 @@ export function validateImageFile(file: File): {
 
   return { valid: true };
 }
+
+// New utility functions for production image handling
+export function isExternalImage(url: string): boolean {
+  if (!url) return false;
+  try {
+    const urlObj = new URL(url);
+    return urlObj.hostname !== window.location.hostname;
+  } catch {
+    return false;
+  }
+}
+
+export function getImageFallbackUrl(): string {
+  // Return a default placeholder
+  return "/placeholder-image.svg";
+}
+
+export function validateImageUrl(url: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (!url) {
+      resolve(false);
+      return;
+    }
+
+    const img = new Image();
+    img.onload = () => resolve(true);
+    img.onerror = () => resolve(false);
+
+    // Set a timeout to avoid hanging
+    const timeout = setTimeout(() => {
+      resolve(false);
+    }, 5000);
+
+    img.onload = () => {
+      clearTimeout(timeout);
+      resolve(true);
+    };
+
+    img.onerror = () => {
+      clearTimeout(timeout);
+      resolve(false);
+    };
+
+    img.src = url;
+  });
+}
+
+export function getOptimizedImageUrl(url: string): string {
+  // For external images, return as-is since we can't optimize them
+  if (isExternalImage(url)) {
+    return url;
+  }
+
+  // For internal images, you could add optimization parameters here
+  return url;
+}

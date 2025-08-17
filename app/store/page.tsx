@@ -10,7 +10,7 @@ import {
   Filter,
   X,
 } from "lucide-react";
-import Image from "next/image";
+import ImageWithFallback from "@/components/ImageWithFallback";
 
 interface Product {
   _id: string;
@@ -289,10 +289,11 @@ export default function Store() {
             >
               <div className="relative mb-4">
                 <div className="aspect-square relative overflow-hidden rounded-lg bg-muted">
-                  <Image
+                  <ImageWithFallback
                     src={product.image_url}
                     alt={product.title}
-                    fill
+                    width={300}
+                    height={300}
                     className="object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 </div>
