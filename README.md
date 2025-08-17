@@ -193,3 +193,4 @@ For support and questions:
 ---
 
 **Built with ❤️ using Next.js, MongoDB, and Tailwind CSS**
+# Git identity updated to USMAN/usman11801@gmail.com
