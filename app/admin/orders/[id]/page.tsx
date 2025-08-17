@@ -366,4 +366,221 @@ export default function AdminOrderDetailsPage() {
                       Payment Status
                     </div>
                     <div
-                      className={`
+                      className={`text-sm font-medium ${
+                        order.paymentStatus === "paid"
+                          ? "text-success"
+                          : order.paymentStatus === "failed"
+                          ? "text-destructive"
+                          : "text-warning"
+                      }`}
+                    >
+                      {order.paymentStatus.charAt(0).toUpperCase() +
+                        order.paymentStatus.slice(1)}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Status Update */}
+                <div className="pt-4 border-t border-border">
+                  <h3 className="text-sm font-medium text-foreground mb-3">
+                    Update Order Status
+                  </h3>
+                  <div className="flex gap-2 flex-wrap">
+                    {["pending", "confirmed", "on_the_way", "delivered"].map(
+                      (statusOption) => (
+                        <button
+                          key={statusOption}
+                          onClick={() => handleStatusUpdate(statusOption)}
+                          disabled={order.status === statusOption}
+                          className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                            order.status === statusOption
+                              ? "bg-primary text-white cursor-not-allowed"
+                              : "bg-sidebar-hover hover:bg-accent text-foreground"
+                          }`}
+                        >
+                          {statusOption
+                            .replace("_", " ")
+                            .charAt(0)
+                            .toUpperCase() +
+                            statusOption.replace("_", " ").slice(1)}
+                        </button>
+                      )
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-6">
+          {/* Seller Information */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="card"
+          >
+            <div className="p-6 border-b border-border">
+              <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                <Store className="w-5 h-5 text-muted-foreground" />
+                Seller Information
+              </h2>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="flex items-center space-x-3">
+                <Store className="w-5 h-5 text-muted-foreground" />
+                <div>
+                  <div className="text-sm font-medium text-foreground">
+                    {order.sellerId.storeName}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Store Name
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center space-x-3">
+                <Mail className="w-5 h-5 text-muted-foreground" />
+                <div>
+                  <div className="text-sm font-medium text-foreground">
+                    {order.sellerId.email}
+                  </div>
+                  <div className="text-xs text-muted-foreground">Email</div>
+                </div>
+              </div>
+
+              {order.sellerId.phone && (
+                <div className="flex items-center space-x-3">
+                  <Phone className="w-5 h-5 text-muted-foreground" />
+                  <div>
+                    <div className="text-sm font-medium text-foreground">
+                      {order.sellerId.phone}
+                    </div>
+                    <div className="text-xs text-muted-foreground">Phone</div>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center space-x-3">
+                <CheckCircle className="w-5 h-5 text-muted-foreground" />
+                <div>
+                  <div className="text-sm font-medium text-foreground capitalize">
+                    {order.sellerId.verificationStatus}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Verification Status
+                  </div>
+                </div>
+              </div>
+
+              {order.sellerId.address && (
+                <div className="flex items-start space-x-3">
+                  <MapPin className="w-5 h-5 text-muted-foreground mt-0.5" />
+                  <div>
+                    <div className="text-sm font-medium text-foreground">
+                      {order.sellerId.address}
+                    </div>
+                    <div className="text-xs text-muted-foreground">Address</div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </motion.div>
+
+          {/* Customer Information */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="card"
+          >
+            <div className="p-6 border-b border-border">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-semibold text-foreground">
+                  Customer Information
+                </h2>
+                <button
+                  onClick={() => setShowUnmaskedInfo(!showUnmaskedInfo)}
+                  className="flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  {showUnmaskedInfo ? (
+                    <>
+                      <EyeOff className="w-4 h-4 mr-1" />
+                      Hide Details
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="w-4 h-4 mr-1" />
+                      Show Details
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="flex items-center space-x-3">
+                <User className="w-5 h-5 text-muted-foreground" />
+                <div>
+                  <div className="text-sm font-medium text-foreground">
+                    {maskCustomerInfo(order.buyerName)}
+                  </div>
+                  <div className="text-xs text-muted-foreground">Full Name</div>
+                </div>
+              </div>
+
+              <div className="flex items-center space-x-3">
+                <Mail className="w-5 h-5 text-muted-foreground" />
+                <div>
+                  <div className="text-sm font-medium text-foreground">
+                    {maskEmail(order.buyerEmail)}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Email Address
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center space-x-3">
+                <Phone className="w-5 h-5 text-muted-foreground" />
+                <div>
+                  <div className="text-sm font-medium text-foreground">
+                    {maskPhone(order.buyerPhone)}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Phone Number
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-start space-x-3">
+                <MapPin className="w-5 h-5 text-muted-foreground mt-0.5" />
+                <div>
+                  <div className="text-sm font-medium text-foreground">
+                    {maskAddress(order.buyerAddress)}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Delivery Address
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center space-x-3">
+                <Calendar className="w-5 h-5 text-muted-foreground" />
+                <div>
+                  <div className="text-sm font-medium text-foreground">
+                    {formatDate(order.createdAt)}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Order Date
+                  </div>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+}
