@@ -13,6 +13,8 @@ interface ImageWithFallbackProps {
   className?: string;
   priority?: boolean;
   quality?: number;
+  onClick?: () => void;
+  style?: React.CSSProperties;
 }
 
 export default function ImageWithFallback({
@@ -23,6 +25,8 @@ export default function ImageWithFallback({
   className = "",
   priority = false,
   quality = 75,
+  onClick,
+  style,
 }: ImageWithFallbackProps) {
   const [imgSrc, setImgSrc] = useState(src);
   const [hasError, setHasError] = useState(false);
@@ -58,12 +62,19 @@ export default function ImageWithFallback({
     }
   };
 
+  const handleClick = () => {
+    if (onClick && !hasError && !isValidating) {
+      onClick();
+    }
+  };
+
   // Show loading state while validating
   if (isValidating) {
     return (
       <div
         className={`flex items-center justify-center bg-gray-100 dark:bg-gray-800 ${className}`}
-        style={{ width, height }}
+        style={{ width, height, ...style }}
+        onClick={handleClick}
       >
         <div className="text-center">
           <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-gray-400 mx-auto mb-2"></div>
@@ -78,7 +89,8 @@ export default function ImageWithFallback({
     return (
       <div
         className={`flex items-center justify-center bg-gray-100 dark:bg-gray-800 ${className}`}
-        style={{ width, height }}
+        style={{ width, height, ...style }}
+        onClick={handleClick}
       >
         <div className="text-center">
           <Package className="w-8 h-8 text-gray-400 mx-auto mb-2" />
@@ -99,6 +111,8 @@ export default function ImageWithFallback({
       quality={quality}
       onError={handleError}
       onLoad={() => setHasError(false)}
+      onClick={onClick}
+      style={style}
       unoptimized={src.startsWith("http")} // Don't optimize external images
     />
   );

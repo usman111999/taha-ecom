@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import DashboardLayout from "@/components/DashboardLayout";
-import Image from "next/image";
+import ImageWithFallback from "@/components/ImageWithFallback";
 
 interface OrderItem {
   productId: string;
@@ -688,7 +688,7 @@ export default function AdminOrdersPage() {
                             >
                               <div className="flex items-center justify-between">
                                 <div className="flex items-center">
-                                  <Image
+                                  <ImageWithFallback
                                     src={product.image}
                                     alt={product.title}
                                     width={40}
@@ -745,7 +745,7 @@ export default function AdminOrdersPage() {
                       className="flex items-center justify-between p-3 bg-sidebar-hover rounded-lg"
                     >
                       <div className="flex items-center">
-                        <Image
+                        <ImageWithFallback
                           src={item.image}
                           alt={item.title}
                           width={40}
@@ -945,7 +945,7 @@ export default function AdminOrdersPage() {
                       <div className="space-y-2">
                         {order.orderItems.map((item, index) => (
                           <div key={index} className="flex items-center">
-                            <Image
+                            <ImageWithFallback
                               src={item.image}
                               alt={item.title}
                               width={40}

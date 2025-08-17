@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Package, Edit as EditIcon } from "lucide-react";
 import DashboardLayout from "@/components/DashboardLayout";
-import Image from "next/image";
+import ImageWithFallback from "@/components/ImageWithFallback";
 
 interface Product {
   _id: string;
@@ -323,7 +323,7 @@ export default function AdminProductsPage() {
                   <tr key={product._id} className="table-row">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
-                        <Image
+                        <ImageWithFallback
                           className="h-12 w-12 rounded-lg object-cover mr-4"
                           src={product.image}
                           alt={product.title}

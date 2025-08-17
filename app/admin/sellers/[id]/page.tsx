@@ -3,23 +3,22 @@
 import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useParams } from "next/navigation";
-import Image from "next/image";
 import {
   ArrowLeft,
   CheckCircle,
   XCircle,
   Clock,
-  Eye,
-  User,
   Shield,
   FileText,
   ZoomIn,
   ZoomOut,
   RefreshCw,
+  User,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import DashboardLayout from "@/components/DashboardLayout";
 import StarRating from "@/components/StarRating";
+import ImageWithFallback from "@/components/ImageWithFallback";
 
 interface Seller {
   _id: string;
@@ -555,60 +554,62 @@ export default function AdminSellerDetailPage() {
                   </div>
                 ) : idImages ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {/* Front ID */}
+                    {/* Front ID Image */}
                     <div className="space-y-3">
-                      <h3 className="font-medium text-foreground">
-                        Front Side
+                      <h3 className="text-lg font-semibold text-foreground">
+                        Front ID Image
                       </h3>
-                      <div className="relative group">
-                        <Image
+                      <div className="relative group cursor-pointer">
+                        <ImageWithFallback
                           src={idImages.idImageFront}
-                          alt="ID Front"
-                          width={400}
-                          height={256}
-                          className="w-full h-64 object-cover rounded-lg border border-border cursor-pointer transition-all duration-300 hover:scale-105"
+                          alt="Front ID"
+                          width={300}
+                          height={200}
+                          className="w-full h-48 object-cover rounded-lg border-2 border-border hover:border-primary transition-colors"
                           onClick={() =>
                             setSelectedImage(idImages.idImageFront)
                           }
                         />
-                        <div className="absolute inset-0 bg-white/10 backdrop-blur-sm group-hover:bg-white/20 transition-all duration-300 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100">
-                          <div
-                            className="bg-white/90 backdrop-blur-md rounded-full p-3 shadow-lg cursor-pointer hover:bg-white transition-all duration-200 hover:scale-110"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedImage(idImages.idImageFront);
-                            }}
-                          >
-                            <Eye className="w-6 h-6 text-gray-700" />
-                          </div>
+                        <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-200 rounded-lg flex items-center justify-center">
+                          <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200 font-medium">
+                            Click to enlarge
+                          </span>
                         </div>
                       </div>
+                      <button
+                        className="w-full bg-primary text-white py-2 px-4 rounded-lg hover:bg-primary/90 transition-colors"
+                        onClick={() => setSelectedImage(idImages.idImageFront)}
+                      >
+                        View Full Size
+                      </button>
                     </div>
 
-                    {/* Back ID */}
+                    {/* Back ID Image */}
                     <div className="space-y-3">
-                      <h3 className="font-medium text-foreground">Back Side</h3>
-                      <div className="relative group">
-                        <Image
+                      <h3 className="text-lg font-semibold text-foreground">
+                        Back ID Image
+                      </h3>
+                      <div className="relative group cursor-pointer">
+                        <ImageWithFallback
                           src={idImages.idImageBack}
-                          alt="ID Back"
-                          width={400}
-                          height={256}
-                          className="w-full h-64 object-cover rounded-lg border border-border cursor-pointer transition-all duration-300 hover:scale-105"
+                          alt="Back ID"
+                          width={300}
+                          height={200}
+                          className="w-full h-48 object-cover rounded-lg border-2 border-border hover:border-primary transition-colors"
                           onClick={() => setSelectedImage(idImages.idImageBack)}
                         />
-                        <div className="absolute inset-0 bg-white/10 backdrop-blur-sm group-hover:bg-white/20 transition-all duration-300 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100">
-                          <div
-                            className="bg-white/90 backdrop-blur-md rounded-full p-3 shadow-lg cursor-pointer hover:bg-white transition-all duration-200 hover:scale-110"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedImage(idImages.idImageBack);
-                            }}
-                          >
-                            <Eye className="w-6 h-6 text-gray-700" />
-                          </div>
+                        <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-200 rounded-lg flex items-center justify-center">
+                          <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200 font-medium">
+                            Click to enlarge
+                          </span>
                         </div>
                       </div>
+                      <button
+                        className="w-full bg-primary text-white py-2 px-4 rounded-lg hover:bg-primary/90 transition-colors"
+                        onClick={() => setSelectedImage(idImages.idImageBack)}
+                      >
+                        View Full Size
+                      </button>
                     </div>
                   </div>
                 ) : (
@@ -678,18 +679,17 @@ export default function AdminSellerDetailPage() {
             </div>
 
             {/* Image container */}
-            <div className="w-full h-full flex items-center justify-center overflow-hidden rounded-xl bg-white/5 backdrop-blur-sm border border-white/10">
-              <Image
+            <div className="relative overflow-hidden rounded-lg">
+              <ImageWithFallback
                 src={selectedImage}
                 alt="ID Image"
                 width={800}
                 height={600}
-                className="max-w-full max-h-full object-contain transition-transform duration-300 ease-out"
+                className="max-w-full max-h-full object-contain"
                 style={{
                   transform: `scale(${imageZoom})`,
                   cursor: imageZoom > 1 ? "grab" : "default",
                 }}
-                draggable={imageZoom > 1}
               />
             </div>
 
