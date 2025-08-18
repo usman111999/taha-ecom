@@ -15,7 +15,7 @@ import ChatSupport from "@/components/ChatSupport";
 import StarRating from "@/components/StarRating";
 import NotificationBell from "@/components/NotificationBell";
 import { useSearchParams } from "next/navigation";
-import Image from "next/image";
+import ImageWithFallback from "@/components/ImageWithFallback";
 
 interface SellerStats {
   totalProducts: number;
@@ -344,14 +344,13 @@ function SellerDashboard() {
                     key={order._id}
                     className="flex items-center p-3 sm:p-4 rounded-lg bg-sidebar-hover"
                   >
-                    <div className="w-12 h-12 sm:w-16 sm:h-16 relative rounded-lg overflow-hidden mr-3 sm:mr-4 flex-shrink-0">
-                      <Image
-                        src={order.productId.image}
-                        alt={order.productId.title}
-                        fill
-                        className="object-cover"
-                      />
-                    </div>
+                    <ImageWithFallback
+                      src={order.productId.image}
+                      alt={order.productId.title}
+                      width={48}
+                      height={48}
+                      className="h-12 w-12 rounded-lg object-cover mr-4"
+                    />
                     <div className="flex-1 min-w-0">
                       <h3 className="text-sm sm:text-base font-medium text-foreground truncate">
                         {order.productId.title}

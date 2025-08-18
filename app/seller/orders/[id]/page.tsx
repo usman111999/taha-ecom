@@ -18,7 +18,7 @@ import {
   Truck,
 } from "lucide-react";
 import DashboardLayout from "@/components/DashboardLayout";
-import Image from "next/image";
+import ImageWithFallback from "@/components/ImageWithFallback";
 
 interface OrderDetails {
   _id: string;
@@ -224,12 +224,12 @@ export default function SellerOrderDetailsPage() {
             </div>
             <div className="p-6">
               <div className="flex items-start space-x-4">
-                <Image
+                <ImageWithFallback
                   src={order.productId.image}
                   alt={order.productId.title}
-                  width={80}
-                  height={80}
-                  className="rounded-lg object-cover"
+                  width={48}
+                  height={48}
+                  className="h-12 w-12 rounded-lg object-cover mr-4"
                 />
                 <div className="flex-1">
                   <h3 className="text-lg font-semibold text-foreground mb-2">

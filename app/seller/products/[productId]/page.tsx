@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import DashboardLayout from "@/components/DashboardLayout";
-import Image from "next/image";
+import ImageWithFallback from "@/components/ImageWithFallback";
 
 interface Product {
   _id: string;
@@ -111,7 +111,7 @@ export default function SellerProductDetail() {
           <div className="flex flex-col md:flex-row gap-8">
             <div className="flex-1">
               {mainImage ? (
-                <Image
+                <ImageWithFallback
                   src={mainImage}
                   alt={product?.title || "Product image"}
                   width={400}
@@ -132,7 +132,7 @@ export default function SellerProductDetail() {
                 ]
                   .filter(Boolean)
                   .map((img, i) => (
-                    <Image
+                    <ImageWithFallback
                       key={i}
                       src={img!}
                       alt={
