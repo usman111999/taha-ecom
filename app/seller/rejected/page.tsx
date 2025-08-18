@@ -15,45 +15,6 @@ export default function SellerRejectedPage() {
   const [rejectionReason, setRejectionReason] = useState<string>("");
   const [isLoadingReason, setIsLoadingReason] = useState(true);
 
-  useEffect(() => {
-    if (status === "loading") return;
-
-    if (!session) {
-      router.push("/auth/signin");
-      return;
-    }
-
-    const user = session.user as {
-      role?: string;
-      verificationStatus?: string;
-      storeName?: string;
-      email?: string;
-    };
-
-    if (user?.role !== "seller") {
-      router.push("/auth/signin");
-      return;
-    }
-
-    if (user?.verificationStatus === "verified") {
-      router.push("/seller/dashboard");
-      return;
-    }
-
-    if (user?.verificationStatus === "pending") {
-      router.push("/seller/pending");
-      return;
-    }
-
-    // Fetch rejection reason if user is rejected
-    if (user?.verificationStatus === "rejected") {
-      fetchRejectionReason();
-    }
-
-    // Check current status immediately when page loads
-    checkVerificationStatusOnLoad();
-  }, [session, status, router]);
-
   const checkVerificationStatusOnLoad = useCallback(async () => {
     try {
       const response = await fetch("/api/seller/status");
@@ -140,6 +101,48 @@ export default function SellerRejectedPage() {
 
     return () => clearInterval(interval);
   }, [checkVerificationStatus]);
+
+  useEffect(() => {
+    if (status === "loading") return;
+
+    if (!session || (session.user as { role?: string })?.role !== "seller") {
+      router.push("/auth/signin");
+      return;
+    }
+
+    if (
+      (session.user as { verificationStatus?: string })?.verificationStatus ===
+      "verified"
+    ) {
+      router.push("/seller/dashboard");
+      return;
+    }
+
+    if (
+      (session.user as { verificationStatus?: string })?.verificationStatus ===
+      "pending"
+    ) {
+      router.push("/seller/pending");
+      return;
+    }
+
+    // Only fetch rejection reason if status is rejected
+    if (
+      (session.user as { verificationStatus?: string })?.verificationStatus ===
+      "rejected"
+    ) {
+      fetchRejectionReason();
+    }
+
+    // Check current status immediately when page loads
+    checkVerificationStatusOnLoad();
+  }, [
+    session,
+    status,
+    router,
+    checkVerificationStatusOnLoad,
+    fetchRejectionReason,
+  ]);
 
   if (status === "loading") {
     return (

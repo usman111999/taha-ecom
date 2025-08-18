@@ -13,44 +13,6 @@ export default function SellerPendingPage() {
   const [isChecking, setIsChecking] = useState(false);
   const [lastChecked, setLastChecked] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (status === "loading") return;
-
-    if (!session) {
-      router.push("/auth/signin");
-      return;
-    }
-
-    const user = session.user as {
-      role?: string;
-      verificationStatus?: string;
-      storeName?: string;
-      email?: string;
-    };
-
-    if (user?.role !== "seller") {
-      router.push("/auth/signin");
-      return;
-    }
-
-    if (user?.verificationStatus === "verified") {
-      router.push("/auth/signin?role=seller&message=verified");
-      return;
-    }
-
-    // Check current status immediately when page loads
-    checkVerificationStatusOnLoad();
-  }, [session, status, router]);
-
-  // Auto-check status every 10 seconds
-  useEffect(() => {
-    const interval = setInterval(() => {
-      checkVerificationStatus();
-    }, 10000);
-
-    return () => clearInterval(interval);
-  }, []);
-
   const checkVerificationStatusOnLoad = useCallback(async () => {
     try {
       const response = await fetch("/api/seller/status");
@@ -121,6 +83,43 @@ export default function SellerPendingPage() {
       setIsChecking(false);
     }
   }, [router, update]);
+
+  // Auto-check status every 10 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      checkVerificationStatus();
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [checkVerificationStatus]);
+
+  useEffect(() => {
+    if (status === "loading") return;
+
+    if (!session || (session.user as { role?: string })?.role !== "seller") {
+      router.push("/auth/signin");
+      return;
+    }
+
+    if (
+      (session.user as { verificationStatus?: string })?.verificationStatus ===
+      "verified"
+    ) {
+      router.push("/seller/dashboard");
+      return;
+    }
+
+    if (
+      (session.user as { verificationStatus?: string })?.verificationStatus ===
+      "rejected"
+    ) {
+      router.push("/seller/rejected");
+      return;
+    }
+
+    // Check current status immediately when page loads
+    checkVerificationStatusOnLoad();
+  }, [session, status, router, checkVerificationStatusOnLoad]);
 
   if (status === "loading") {
     return (

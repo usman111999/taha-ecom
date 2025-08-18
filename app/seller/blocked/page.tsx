@@ -33,32 +33,6 @@ export default function BlockedSellerPage() {
   const [lastChecked, setLastChecked] = useState<string | null>(null);
   const [showChat, setShowChat] = useState(false);
 
-  useEffect(() => {
-    if (status === "loading") return;
-
-    if (!session) {
-      router.push("/auth/signin?role=seller");
-      return;
-    }
-
-    const userData = session.user as BlockedUser;
-    if (userData?.role !== "seller") {
-      router.push("/auth/signin?role=seller");
-      return;
-    }
-
-    // Only allow access if the user is actually blocked
-    if (!userData?.isBlocked) {
-      router.push("/seller/dashboard");
-      return;
-    }
-
-    setUser(userData);
-
-    // Check current status immediately when page loads
-    checkBlockStatusOnLoad();
-  }, [session, status, router]);
-
   const checkBlockStatusOnLoad = useCallback(async () => {
     try {
       const response = await fetch("/api/seller/status");
@@ -98,6 +72,21 @@ export default function BlockedSellerPage() {
       // Don't show error toast on page load, just log it
     }
   }, [router, update]);
+
+  useEffect(() => {
+    if (status === "loading") return;
+
+    if (!session || (session.user as { role?: string })?.role !== "seller") {
+      router.push("/auth/signin");
+      return;
+    }
+
+    const userData = session.user as BlockedUser;
+    setUser(userData);
+
+    // Check current status immediately when page loads
+    checkBlockStatusOnLoad();
+  }, [session, status, router, checkBlockStatusOnLoad]);
 
   const checkBlockStatus = useCallback(async () => {
     setIsChecking(true);
