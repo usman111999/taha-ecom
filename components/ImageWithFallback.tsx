@@ -30,17 +30,16 @@ export default function ImageWithFallback({
   onClick,
   style,
 }: ImageWithFallbackProps) {
-  const [imgSrc, setImgSrc] = useState(src);
   const [hasError, setHasError] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [retryCount, setRetryCount] = useState(0);
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const maxRetries = 2;
+  const mountedRef = useRef(true);
 
   useEffect(() => {
+    mountedRef.current = true;
+
     if (!src) {
-      setIsLoading(false);
       setHasError(true);
+      setIsLoading(false);
       return;
     }
 
@@ -48,7 +47,6 @@ export default function ImageWithFallback({
     const cached = imageCache.get(src);
     if (cached) {
       if (cached.loaded) {
-        setImgSrc(src);
         setHasError(false);
         setIsLoading(false);
         return;
@@ -60,54 +58,26 @@ export default function ImageWithFallback({
     }
 
     // Reset state when src changes
-    setImgSrc(src);
     setHasError(false);
     setIsLoading(true);
-    setRetryCount(0);
-
-    // Clear any existing timeout
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
-
-    // Set a timeout for loading state (shorter for better UX)
-    timeoutRef.current = setTimeout(() => {
-      if (isLoading) {
-        setIsLoading(false);
-      }
-    }, 2000); // Show loading for max 2 seconds
 
     return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
+      mountedRef.current = false;
     };
-  }, [src, isLoading]);
+  }, [src]);
 
   const handleError = () => {
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
+    if (!mountedRef.current) return;
 
-    if (retryCount < maxRetries) {
-      // Retry with a slight delay
-      setTimeout(() => {
-        setRetryCount((prev) => prev + 1);
-        setHasError(false);
-        setIsLoading(true);
-      }, 1000);
-    } else {
-      setHasError(true);
-      setIsLoading(false);
-      // Cache the error state
-      imageCache.set(src, { loaded: false, error: true });
-    }
+    setHasError(true);
+    setIsLoading(false);
+    // Cache the error state
+    imageCache.set(src, { loaded: false, error: true });
   };
 
   const handleLoad = () => {
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
+    if (!mountedRef.current) return;
+
     setHasError(false);
     setIsLoading(false);
     // Cache the success state
@@ -120,24 +90,8 @@ export default function ImageWithFallback({
     }
   };
 
-  // Show loading state
-  if (isLoading) {
-    return (
-      <div
-        className={`flex items-center justify-center bg-gray-100 dark:bg-gray-800 ${className}`}
-        style={{ width, height, ...style }}
-        onClick={handleClick}
-      >
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-gray-400 mx-auto mb-2"></div>
-          <p className="text-xs text-gray-500">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
   // If we have an error, show a placeholder
-  if (hasError || !imgSrc) {
+  if (hasError || !src) {
     return (
       <div
         className={`flex items-center justify-center bg-gray-100 dark:bg-gray-800 ${className}`}
@@ -153,19 +107,34 @@ export default function ImageWithFallback({
   }
 
   return (
-    <Image
-      src={imgSrc}
-      alt={alt}
-      width={width}
-      height={height}
-      className={className}
-      priority={priority}
-      quality={quality}
-      onError={handleError}
-      onLoad={handleLoad}
-      onClick={onClick}
-      style={style}
-      unoptimized={src.startsWith("http")} // Don't optimize external images
-    />
+    <div
+      className={`relative ${className}`}
+      style={{ width, height, ...style }}
+    >
+      {/* Show loading state only briefly */}
+      {isLoading && (
+        <div className="absolute inset-0 flex items-center justify-center bg-gray-100 dark:bg-gray-800 z-10">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-gray-400 mx-auto mb-2"></div>
+            <p className="text-xs text-gray-500">Loading...</p>
+          </div>
+        </div>
+      )}
+
+      <Image
+        src={src}
+        alt={alt}
+        width={width}
+        height={height}
+        className={className}
+        priority={priority}
+        quality={quality}
+        onError={handleError}
+        onLoad={handleLoad}
+        onClick={onClick}
+        style={style}
+        unoptimized={src.startsWith("http")} // Don't optimize external images
+      />
+    </div>
   );
 }

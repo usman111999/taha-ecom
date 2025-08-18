@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { Search, Package } from "lucide-react";
 import DashboardLayout from "@/components/DashboardLayout";
 import Link from "next/link";
-import CatalogImage from "@/components/CatalogImage";
+import SimpleImage from "@/components/SimpleImage";
 
 interface Product {
   _id: string;
@@ -180,7 +180,7 @@ export default function SellerProductsPage() {
                 whileHover={{ y: -5 }}
               >
                 <div className="relative">
-                  <CatalogImage
+                  <SimpleImage
                     src={product.image}
                     alt={product.title}
                     width={200}
@@ -256,29 +256,66 @@ export default function SellerProductsPage() {
             {/* Page numbers */}
             <>
               {(() => {
-                const pageNumbers = [];
-                let start = Math.max(1, currentPage - 2);
-                const end = Math.min(totalPages, start + 5);
-                if (end - start < 5) {
-                  start = Math.max(1, end - 5);
-                }
-                for (let i = start; i <= end; i++) {
-                  pageNumbers.push(i);
-                }
-                return pageNumbers.map((page) => (
-                  <button
-                    key={page}
-                    onClick={() => setCurrentPage(page)}
-                    className={`px-3 py-2 rounded-lg border font-semibold transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-white/80 focus:ring-offset-2 focus:ring-offset-black/80 shadow-sm ${
-                      page === currentPage
-                        ? "bg-white text-black border-white/80 shadow-lg"
-                        : "bg-transparent text-white border-white/30 hover:bg-white/10 hover:border-white/60"
-                    }`}
-                    disabled={page === currentPage}
-                  >
-                    {page}
-                  </button>
-                ));
+                const siblings = 1;
+                const boundaryCount = 1;
+
+                const start = Math.max(1, currentPage - siblings);
+                const end = Math.min(totalPages, currentPage + siblings);
+
+                const range = (s: number, e: number) => {
+                  const arr: number[] = [];
+                  for (let i = s; i <= e; i++) arr.push(i);
+                  return arr;
+                };
+
+                const first = range(1, Math.min(boundaryCount, totalPages));
+                const middle = range(start, end).filter(
+                  (n) => n > boundaryCount && n < totalPages - boundaryCount + 1
+                );
+                const last = range(
+                  Math.max(totalPages - boundaryCount + 1, 1),
+                  totalPages
+                );
+
+                const items: (number | "ellipsis-left" | "ellipsis-right")[] =
+                  [];
+
+                items.push(...first);
+                if (first.length && start > boundaryCount + 1)
+                  items.push("ellipsis-left");
+                items.push(...middle);
+                if (last.length && end < totalPages - boundaryCount)
+                  items.push("ellipsis-right");
+                last.forEach((n) => {
+                  if (!items.includes(n)) items.push(n);
+                });
+
+                return items.map((item, idx) => {
+                  if (typeof item === "number") {
+                    return (
+                      <button
+                        key={item}
+                        onClick={() => setCurrentPage(item)}
+                        className={`px-3 py-2 rounded-lg border font-semibold transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-white/80 focus:ring-offset-2 focus:ring-offset-black/80 shadow-sm ${
+                          item === currentPage
+                            ? "bg-white text-black border-white/80 shadow-lg"
+                            : "bg-transparent text-white border-white/30 hover:bg-white/10 hover:border-white/60"
+                        }`}
+                        disabled={item === currentPage}
+                      >
+                        {item}
+                      </button>
+                    );
+                  }
+                  return (
+                    <span
+                      key={`e-${idx}`}
+                      className="px-2 py-2 text-white/70 select-none"
+                    >
+                      …
+                    </span>
+                  );
+                });
               })()}
             </>
             <button

@@ -7,13 +7,13 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "esellersvipstore.com",
         port: "",
-        pathname: "/public/uploads/all/**",
+        pathname: "/**",
       },
       {
         protocol: "https",
         hostname: "m.media-amazon.com",
         port: "",
-        pathname: "/images/**",
+        pathname: "/**",
       },
       {
         protocol: "https",
@@ -57,11 +57,23 @@ const nextConfig: NextConfig = {
         port: "",
         pathname: "/**",
       },
+      {
+        protocol: "http",
+        hostname: "**",
+        port: "",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "**",
+        port: "",
+        pathname: "/**",
+      },
     ],
     dangerouslyAllowSVG: true,
     contentDispositionType: "attachment",
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
-    unoptimized: false,
+    unoptimized: true, // Disable optimization for external images
   },
   experimental: {
     optimizePackageImports: ["lucide-react"],

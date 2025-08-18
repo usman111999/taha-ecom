@@ -388,29 +388,65 @@ export default function AdminProductsPage() {
             </button>
             {/* Page numbers */}
             {(() => {
-              const pageNumbers = [];
-              let start = Math.max(1, currentPage - 2);
-              const end = Math.min(totalPages, start + 5);
-              if (end - start < 5) {
-                start = Math.max(1, end - 5);
-              }
-              for (let i = start; i <= end; i++) {
-                pageNumbers.push(i);
-              }
-              return pageNumbers.map((page) => (
-                <button
-                  key={page}
-                  onClick={() => setCurrentPage(page)}
-                  className={`px-3 py-2 rounded transition-colors ${
-                    page === currentPage
-                      ? "bg-green-600 text-white"
-                      : "bg-zinc-900 text-white hover:bg-zinc-700"
-                  }`}
-                  disabled={page === currentPage || loading}
-                >
-                  {page}
-                </button>
-              ));
+              const siblings = 1;
+              const boundaryCount = 1;
+
+              const start = Math.max(1, currentPage - siblings);
+              const end = Math.min(totalPages, currentPage + siblings);
+
+              const range = (s: number, e: number) => {
+                const arr: number[] = [];
+                for (let i = s; i <= e; i++) arr.push(i);
+                return arr;
+              };
+
+              const first = range(1, Math.min(boundaryCount, totalPages));
+              const middle = range(start, end).filter(
+                (n) => n > boundaryCount && n < totalPages - boundaryCount + 1
+              );
+              const last = range(
+                Math.max(totalPages - boundaryCount + 1, 1),
+                totalPages
+              );
+
+              const items: (number | "ellipsis-left" | "ellipsis-right")[] = [];
+
+              items.push(...first);
+              if (first.length && start > boundaryCount + 1)
+                items.push("ellipsis-left");
+              items.push(...middle);
+              if (last.length && end < totalPages - boundaryCount)
+                items.push("ellipsis-right");
+              last.forEach((n) => {
+                if (!items.includes(n)) items.push(n);
+              });
+
+              return items.map((item, idx) => {
+                if (typeof item === "number") {
+                  return (
+                    <button
+                      key={item}
+                      onClick={() => setCurrentPage(item)}
+                      className={`px-3 py-2 rounded transition-colors ${
+                        item === currentPage
+                          ? "bg-green-600 text-white"
+                          : "bg-zinc-900 text-white hover:bg-zinc-700"
+                      }`}
+                      disabled={item === currentPage || loading}
+                    >
+                      {item}
+                    </button>
+                  );
+                }
+                return (
+                  <span
+                    key={`e-${idx}`}
+                    className="px-2 py-2 text-white select-none"
+                  >
+                    …
+                  </span>
+                );
+              });
             })()}
             <span className="px-4 py-2 mx-1 text-white">
               Page {currentPage} of {totalPages}
