@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -59,16 +59,7 @@ export default function BlockedSellerPage() {
     checkBlockStatusOnLoad();
   }, [session, status, router]);
 
-  // Auto-check status every 15 seconds
-  useEffect(() => {
-    const interval = setInterval(() => {
-      checkBlockStatus();
-    }, 15000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  const checkBlockStatusOnLoad = async () => {
+  const checkBlockStatusOnLoad = useCallback(async () => {
     try {
       const response = await fetch("/api/seller/status");
       if (response.ok) {
@@ -106,9 +97,9 @@ export default function BlockedSellerPage() {
       console.error("Error checking status on load:", error);
       // Don't show error toast on page load, just log it
     }
-  };
+  }, [router, update]);
 
-  const checkBlockStatus = async () => {
+  const checkBlockStatus = useCallback(async () => {
     setIsChecking(true);
     try {
       const response = await fetch("/api/seller/status");
@@ -156,7 +147,16 @@ export default function BlockedSellerPage() {
     } finally {
       setIsChecking(false);
     }
-  };
+  }, [router, update]);
+
+  // Auto-check status every 15 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      checkBlockStatus();
+    }, 15000);
+
+    return () => clearInterval(interval);
+  }, [checkBlockStatus]);
 
   const handleSignOut = async () => {
     await signOut({ callbackUrl: "/auth/signin" });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { useSession, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -51,7 +51,7 @@ export default function SellerPendingPage() {
     return () => clearInterval(interval);
   }, []);
 
-  const checkVerificationStatusOnLoad = async () => {
+  const checkVerificationStatusOnLoad = useCallback(async () => {
     try {
       const response = await fetch("/api/seller/status");
       if (response.ok) {
@@ -80,9 +80,9 @@ export default function SellerPendingPage() {
       console.error("Error checking status on load:", error);
       // Don't show error toast on page load, just log it
     }
-  };
+  }, [router, update]);
 
-  const checkVerificationStatus = async () => {
+  const checkVerificationStatus = useCallback(async () => {
     setIsChecking(true);
     try {
       const response = await fetch("/api/seller/status");
@@ -120,7 +120,7 @@ export default function SellerPendingPage() {
     } finally {
       setIsChecking(false);
     }
-  };
+  }, [router, update]);
 
   if (status === "loading") {
     return (

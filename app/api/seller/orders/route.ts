@@ -4,6 +4,31 @@ import dbConnect from "@/lib/mongodb";
 
 import Order from "@/models/Order";
 
+interface SeparatedOrder {
+  _id: string;
+  orderNumber: string;
+  originalOrderId: string;
+  sellerId: string;
+  orderItems: Array<{
+    productId: string;
+    quantity: number;
+    title: string;
+    image: string;
+    price: number;
+  }>;
+  totalAmount: number;
+  commission: number;
+  buyerName: string;
+  buyerEmail: string;
+  buyerPhone: string;
+  buyerAddress: string;
+  status: string;
+  paymentStatus: string;
+  seenBySeller: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export async function GET() {
   try {
     const session = await getServerSessionWithAuth();
@@ -12,32 +37,110 @@ export async function GET() {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
-    await dbConnect();
+    try {
+      await dbConnect();
+    } catch (dbError) {
+      console.error("Database connection failed:", dbError);
+      return NextResponse.json(
+        { message: "Database connection failed. Please try again later." },
+        { status: 503 }
+      );
+    }
 
     const sellerId = (session as { user: { id: string } }).user.id;
 
-    console.log("Fetching orders for seller:", sellerId);
-
-    // Ensure Product model is loaded before populating
-    await import("@/models/Product");
-
+    // Fetch orders and populate product details
     const orders = await Order.find({ sellerId })
-      .populate("productId", "title image price")
+      .populate("orderItems.productId", "title image price")
       .sort({ createdAt: -1 });
 
-    console.log("Found orders:", orders.length, "for seller:", sellerId);
-    console.log(
-      "Order statuses:",
-      orders.map((o) => ({ id: o._id, status: o.status }))
-    );
+    // Separate multi-item orders into individual orders with proper order numbers
+    const separatedOrders: SeparatedOrder[] = [];
 
-    // Convert ObjectIds to strings to ensure proper JSON serialization
-    const serializedOrders = orders.map((order) => ({
-      ...order.toObject(),
-      _id: order._id.toString(),
-    }));
+    orders.forEach((order) => {
+      const orderData = order.toObject();
 
-    return NextResponse.json(serializedOrders);
+      if (orderData.orderItems && orderData.orderItems.length > 0) {
+        // Create separate order for each item with proper order number
+        orderData.orderItems.forEach(
+          (item: Record<string, unknown>, index: number) => {
+            const product = item.productId as Record<string, unknown>;
+            const isPopulated =
+              product && typeof product === "object" && "_id" in product;
+
+            // Create a proper order number based on original order ID and item index
+            const orderNumber = `${orderData._id.toString().slice(-8)}-${String(
+              index + 1
+            ).padStart(2, "0")}`;
+
+            const separatedOrder: SeparatedOrder = {
+              _id: `${orderData._id.toString()}_item_${index}`,
+              orderNumber: orderNumber,
+              originalOrderId: orderData._id.toString(),
+              sellerId: orderData.sellerId.toString(),
+              orderItems: [
+                {
+                  productId: isPopulated
+                    ? (product._id as string)
+                    : (item.productId as string),
+                  quantity: Number(item.quantity) || 0,
+                  title:
+                    (item.title as string) ||
+                    (isPopulated
+                      ? (product.title as string)
+                      : "Unknown Product"),
+                  image:
+                    (item.image as string) ||
+                    (isPopulated ? (product.image as string) : ""),
+                  price:
+                    Number(item.price) ||
+                    (isPopulated ? Number(product.price) : 0),
+                },
+              ],
+              totalAmount: Number(item.price) * Number(item.quantity) || 0,
+              commission:
+                Number(item.price) * Number(item.quantity) * 0.15 || 0,
+              buyerName: orderData.buyerName,
+              buyerEmail: orderData.buyerEmail,
+              buyerPhone: orderData.buyerPhone,
+              buyerAddress: orderData.buyerAddress,
+              status: orderData.status,
+              paymentStatus: orderData.paymentStatus,
+              seenBySeller: orderData.seenBySeller,
+              createdAt: orderData.createdAt,
+              updatedAt: orderData.updatedAt,
+            };
+
+            separatedOrders.push(separatedOrder);
+          }
+        );
+      } else {
+        // Handle orders with no items
+        const orderNumber = `${orderData._id.toString().slice(-8)}-01`;
+        const emptyOrder: SeparatedOrder = {
+          _id: orderData._id.toString(),
+          orderNumber: orderNumber,
+          originalOrderId: orderData._id.toString(),
+          sellerId: orderData.sellerId.toString(),
+          orderItems: [],
+          totalAmount: orderData.totalAmount,
+          commission: orderData.commission,
+          buyerName: orderData.buyerName,
+          buyerEmail: orderData.buyerEmail,
+          buyerPhone: orderData.buyerPhone,
+          buyerAddress: orderData.buyerAddress,
+          status: orderData.status,
+          paymentStatus: orderData.paymentStatus,
+          seenBySeller: orderData.seenBySeller,
+          createdAt: orderData.createdAt,
+          updatedAt: orderData.updatedAt,
+        };
+
+        separatedOrders.push(emptyOrder);
+      }
+    });
+
+    return NextResponse.json(separatedOrders);
   } catch (error) {
     console.error("Error fetching seller orders:", error);
     return NextResponse.json(

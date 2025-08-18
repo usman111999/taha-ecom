@@ -21,14 +21,18 @@ import DashboardLayout from "@/components/DashboardLayout";
 import toast from "react-hot-toast";
 import ImageWithFallback from "@/components/ImageWithFallback";
 
+interface OrderItem {
+  productId: string;
+  quantity: number;
+  price: number;
+  title: string;
+  image: string;
+}
+
 interface Order {
   _id: string;
-  productId: {
-    title: string;
-    image: string;
-    price: number;
-  };
-  quantity: number;
+  orderNumber: string;
+  orderItems: OrderItem[];
   totalAmount: number;
   commission: number;
   buyerName: string;
@@ -385,7 +389,9 @@ export default function SellerOrdersPage() {
       const matchesSearch =
         order.buyerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         order.buyerEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        order.productId.title.toLowerCase().includes(searchTerm.toLowerCase());
+        order.orderItems.some((item) =>
+          item.title.toLowerCase().includes(searchTerm.toLowerCase())
+        );
       const matchesStatus =
         statusFilter === "all" || order.status === statusFilter;
 
@@ -567,6 +573,9 @@ export default function SellerOrdersPage() {
               <thead className="bg-sidebar-hover">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    Order Number
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     Product
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
@@ -602,22 +611,57 @@ export default function SellerOrdersPage() {
                     className="hover:bg-sidebar-hover transition-colors"
                   >
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center">
-                        <ImageWithFallback
-                          src={order.productId.image}
-                          alt={order.productId.title}
-                          width={48}
-                          height={48}
-                          className="h-12 w-12 rounded-lg object-cover mr-4"
-                        />
-                        <div>
-                          <div className="text-sm font-medium text-foreground">
-                            {truncateWords(order.productId.title)}
-                          </div>
-                          <div className="text-sm text-muted-foreground">
-                            {formatCurrency(order.productId.price)}
-                          </div>
+                      <div className="text-sm font-medium text-foreground">
+                        {order.orderNumber}
+                      </div>
+                      {order._id.includes("_item_") && (
+                        <div className="text-xs text-muted-foreground">
+                          Individual Item
                         </div>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center">
+                        {order.orderItems && order.orderItems.length > 0 ? (
+                          <>
+                            <ImageWithFallback
+                              src={order.orderItems[0].image}
+                              alt={order.orderItems[0].title}
+                              width={48}
+                              height={48}
+                              className="h-12 w-12 rounded-lg object-cover mr-4"
+                            />
+                            <div>
+                              <div className="text-sm font-medium text-foreground">
+                                {truncateWords(order.orderItems[0].title)}
+                                {order.orderItems.length > 1 && (
+                                  <span className="ml-2 text-xs text-muted-foreground">
+                                    +{order.orderItems.length - 1} more
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-sm text-muted-foreground">
+                                {formatCurrency(
+                                  Number(order.orderItems[0]?.price ?? 0)
+                                )}
+                              </div>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="flex items-center text-muted-foreground">
+                            <div className="h-12 w-12 rounded-lg bg-sidebar-hover mr-4 flex items-center justify-center">
+                              <Package className="w-5 h-5" />
+                            </div>
+                            <div>
+                              <div className="text-sm font-medium">
+                                No items
+                              </div>
+                              <div className="text-xs text-muted-foreground">
+                                —
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -637,7 +681,7 @@ export default function SellerOrdersPage() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-foreground">
-                        {order.quantity}
+                        {order.orderItems[0]?.quantity || 0}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">

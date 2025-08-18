@@ -20,15 +20,18 @@ import {
 import DashboardLayout from "@/components/DashboardLayout";
 import ImageWithFallback from "@/components/ImageWithFallback";
 
+interface OrderItem {
+  productId: string;
+  quantity: number;
+  price: number;
+  title: string;
+  image: string;
+}
+
 interface OrderDetails {
   _id: string;
-  productId: {
-    title: string;
-    image: string;
-    price: number;
-    description: string;
-  };
-  quantity: number;
+  orderNumber: string;
+  orderItems: OrderItem[];
   totalAmount: number;
   commission: number;
   buyerName: string;
@@ -206,6 +209,12 @@ export default function SellerOrderDetailsPage() {
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back to Orders
         </button>
+        <div className="mt-4">
+          <h1 className="text-2xl font-bold text-foreground">
+            Order #{order.orderNumber}
+          </h1>
+          <p className="text-muted-foreground">Order Details</p>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -221,30 +230,32 @@ export default function SellerOrderDetailsPage() {
               <h2 className="text-lg font-semibold text-foreground">
                 Product Details
               </h2>
+              {order._id.includes("_item_") && (
+                <p className="text-sm text-muted-foreground mt-1">
+                  Individual Item View
+                </p>
+              )}
             </div>
             <div className="p-6">
               <div className="flex items-start space-x-4">
                 <ImageWithFallback
-                  src={order.productId.image}
-                  alt={order.productId.title}
+                  src={order.orderItems[0].image}
+                  alt={order.orderItems[0].title}
                   width={48}
                   height={48}
                   className="h-12 w-12 rounded-lg object-cover mr-4"
                 />
                 <div className="flex-1">
                   <h3 className="text-lg font-semibold text-foreground mb-2">
-                    {order.productId.title}
+                    {order.orderItems[0].title}
                   </h3>
-                  <p className="text-muted-foreground mb-3">
-                    {order.productId.description}
-                  </p>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-4">
                       <span className="text-lg font-bold text-foreground">
-                        {formatCurrency(order.productId.price)}
+                        {formatCurrency(order.orderItems[0].price)}
                       </span>
                       <span className="text-muted-foreground">
-                        Quantity: {order.quantity}
+                        Quantity: {order.orderItems[0].quantity}
                       </span>
                     </div>
                     <div className="text-right">
@@ -290,6 +301,14 @@ export default function SellerOrderDetailsPage() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-3">
+                    <span className="text-sm font-medium text-muted-foreground">
+                      Order Number:
+                    </span>
+                    <span className="text-lg font-bold text-foreground">
+                      #{order.orderNumber}
+                    </span>
+                  </div>
+                  <div className="flex items-center space-x-3">
                     <span
                       className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(
                         order.status
@@ -301,27 +320,29 @@ export default function SellerOrderDetailsPage() {
                       </span>
                     </span>
                   </div>
-                  <div className="text-right">
-                    <div className="text-sm text-muted-foreground">
-                      Payment Status
-                    </div>
-                    <div
-                      className={`text-sm font-medium ${
-                        order.paymentStatus === "paid"
-                          ? "text-success"
-                          : order.paymentStatus === "failed"
-                          ? "text-destructive"
-                          : "text-warning"
-                      }`}
-                    >
-                      {order.paymentStatus.charAt(0).toUpperCase() +
-                        order.paymentStatus.slice(1)}
-                    </div>
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="text-sm text-muted-foreground">
+                    Payment Status
+                  </div>
+                  <div
+                    className={`text-sm font-medium ${
+                      order.paymentStatus === "paid"
+                        ? "text-success"
+                        : order.paymentStatus === "failed"
+                        ? "text-destructive"
+                        : "text-warning"
+                    }`}
+                  >
+                    {order.paymentStatus.charAt(0).toUpperCase() +
+                      order.paymentStatus.slice(1)}
                   </div>
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="text-sm text-muted-foreground">
-                    Order Total
+                    {order._id.includes("_item_")
+                      ? "Item Total"
+                      : "Order Total"}
                   </div>
                   <div className="text-lg font-bold text-foreground">
                     {formatCurrency(order.totalAmount)}
@@ -329,7 +350,9 @@ export default function SellerOrderDetailsPage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="text-sm text-muted-foreground">
-                    Your Commission
+                    {order._id.includes("_item_")
+                      ? "Item Commission"
+                      : "Your Commission"}
                   </div>
                   <div className="text-lg font-bold text-success">
                     {formatCurrency(order.commission)}

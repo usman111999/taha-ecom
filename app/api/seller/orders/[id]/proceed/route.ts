@@ -36,8 +36,18 @@ export async function POST(
     }
     const sellerId = (session as { user: { id: string } }).user.id;
 
+    // Handle separated order IDs (format: originalOrderId_item_index)
+    let originalOrderId = id;
+    let itemIndex = 0;
+
+    if (id.includes("_item_")) {
+      const parts = id.split("_item_");
+      originalOrderId = parts[0];
+      itemIndex = parseInt(parts[1]) || 0;
+    }
+
     // Find the order and verify it belongs to this seller
-    const order = await Order.findById(id);
+    const order = await Order.findById(originalOrderId);
     if (!order) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
@@ -52,6 +62,32 @@ export async function POST(
         { status: 400 }
       );
     }
+
+    // Get the specific order item if this is a separated order
+    let orderItem;
+    if (
+      id.includes("_item_") &&
+      order.orderItems &&
+      order.orderItems.length > itemIndex
+    ) {
+      orderItem = order.orderItems[itemIndex];
+    } else {
+      // If no specific item, use the first item or calculate total
+      orderItem =
+        order.orderItems && order.orderItems.length > 0
+          ? order.orderItems[0]
+          : null;
+    }
+
+    if (!orderItem) {
+      return NextResponse.json(
+        { error: "Order item not found" },
+        { status: 404 }
+      );
+    }
+
+    // Calculate the amount for this specific item
+    const itemAmount = orderItem.price * orderItem.quantity;
 
     // Validate transaction pin
     const user = await import("@/models/User").then((m) =>
@@ -101,26 +137,26 @@ export async function POST(
       await wallet.save();
     }
 
-    // Check if seller has sufficient balance
-    if (wallet.balance < order.totalAmount) {
+    // Check if seller has sufficient balance for this item
+    if (wallet.balance < itemAmount) {
       return NextResponse.json(
         {
           error: "Insufficient funds",
           message: "Please add funds to your wallet to proceed with this order",
-          requiredAmount: order.totalAmount,
+          requiredAmount: itemAmount,
           availableBalance: wallet.balance,
         },
         { status: 400 }
       );
     }
 
-    // Calculate commission (15% of total amount)
-    const commission = order.totalAmount * 0.15;
-    const sellerAmount = order.totalAmount + commission;
+    // Calculate commission (15% of item amount)
+    const commission = itemAmount * 0.15;
+    const sellerAmount = itemAmount + commission;
 
-    // Deduct product amount from available balance
-    wallet.balance -= order.totalAmount;
-    // Add total amount (product + commission) to pending balance
+    // Deduct item amount from available balance
+    wallet.balance -= itemAmount;
+    // Add total amount (item + commission) to pending balance
     wallet.pendingBalance += sellerAmount;
     await wallet.save();
 
@@ -128,11 +164,9 @@ export async function POST(
     const deductionTransaction = new WalletTransaction({
       sellerId,
       type: "order_processing",
-      amount: order.totalAmount,
+      amount: itemAmount,
       status: "completed",
-      description: `Order: $${
-        order.totalAmount
-      } + Commission: $${commission.toFixed(
+      description: `Order Item: $${itemAmount} + Commission: $${commission.toFixed(
         2
       )} = Pending: $${sellerAmount.toFixed(2)}`,
       orderId: order._id,
@@ -149,7 +183,7 @@ export async function POST(
 
     // Populate the order with product details before returning
     const populatedOrder = await Order.findById(order._id).populate(
-      "productId",
+      "orderItems.productId",
       "title image price"
     );
 

@@ -16,13 +16,30 @@ export async function GET(
 
     const { id } = await params;
 
-    await dbConnect();
+    try {
+      await dbConnect();
+    } catch (dbError) {
+      console.error("Database connection failed:", dbError);
+      return NextResponse.json(
+        { message: "Database connection failed. Please try again later." },
+        { status: 503 }
+      );
+    }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const sellerId = (session as any).user.id;
+    const sellerId = (session as { user: { id: string } }).user.id;
 
-    const order = await Order.findOne({ _id: id, sellerId })
-      .populate("productId", "title image price description")
+    // Handle separated order IDs (format: originalOrderId_item_index)
+    let originalOrderId = id;
+    let itemIndex = 0;
+
+    if (id.includes("_item_")) {
+      const parts = id.split("_item_");
+      originalOrderId = parts[0];
+      itemIndex = parseInt(parts[1]) || 0;
+    }
+
+    const order = await Order.findOne({ _id: originalOrderId, sellerId })
+      .populate("orderItems.productId", "title image price description")
       .populate("sellerId", "storeName email");
 
     if (!order) {
@@ -71,9 +88,54 @@ export async function GET(
         .join(" ");
     };
 
+    // Get the specific item if this is a separated order
+    let orderItems = order.orderItems || [];
+    let itemTotalAmount = order.totalAmount;
+    let itemCommission = order.commission;
+
+    if (id.includes("_item_") && orderItems.length > itemIndex) {
+      orderItems = [orderItems[itemIndex]];
+      // Calculate totals for this specific item only
+      const specificItem = orderItems[0];
+      itemTotalAmount =
+        Number(specificItem.price) * Number(specificItem.quantity);
+      itemCommission = itemTotalAmount * 0.15; // 15% commission
+    }
+
+    // Create order number for this specific order/item
+    const orderNumber = id.includes("_item_")
+      ? `${originalOrderId.slice(-8)}-${String(itemIndex + 1).padStart(2, "0")}`
+      : `${originalOrderId.slice(-8)}-01`;
+
     // Create privacy-protected order object
     const protectedOrder = {
       ...order.toObject(),
+      _id: id, // Use the requested ID (might be separated)
+      orderNumber: orderNumber,
+      originalOrderId: originalOrderId,
+      totalAmount: itemTotalAmount, // Use item-specific total
+      commission: itemCommission, // Use item-specific commission
+      orderItems: orderItems.map((item: Record<string, unknown>) => {
+        const product = item.productId as Record<string, unknown>;
+        const isPopulated =
+          product && typeof product === "object" && "_id" in product;
+
+        return {
+          productId: isPopulated
+            ? (product._id as string)
+            : (item.productId as string),
+          quantity: Number(item.quantity) || 0,
+          title:
+            (item.title as string) ||
+            (isPopulated ? (product.title as string) : "Unknown Product"),
+          image:
+            (item.image as string) ||
+            (isPopulated ? (product.image as string) : ""),
+          price:
+            Number(item.price) || (isPopulated ? Number(product.price) : 0),
+          description: isPopulated ? (product.description as string) : "",
+        };
+      }),
       buyerName: maskName(order.buyerName),
       buyerEmail: maskEmail(order.buyerEmail),
       buyerPhone: maskPhone(order.buyerPhone),

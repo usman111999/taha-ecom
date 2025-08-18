@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { useSession, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -54,16 +54,7 @@ export default function SellerRejectedPage() {
     checkVerificationStatusOnLoad();
   }, [session, status, router]);
 
-  // Auto-check status every 10 seconds
-  useEffect(() => {
-    const interval = setInterval(() => {
-      checkVerificationStatus();
-    }, 10000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  const checkVerificationStatusOnLoad = async () => {
+  const checkVerificationStatusOnLoad = useCallback(async () => {
     try {
       const response = await fetch("/api/seller/status");
       if (response.ok) {
@@ -86,9 +77,9 @@ export default function SellerRejectedPage() {
       console.error("Error checking status on load:", error);
       // Don't show error toast on page load, just log it
     }
-  };
+  }, [router]);
 
-  const fetchRejectionReason = async () => {
+  const fetchRejectionReason = useCallback(async () => {
     try {
       const response = await fetch("/api/seller/status");
       if (response.ok) {
@@ -103,9 +94,9 @@ export default function SellerRejectedPage() {
     } finally {
       setIsLoadingReason(false);
     }
-  };
+  }, []);
 
-  const checkVerificationStatus = async () => {
+  const checkVerificationStatus = useCallback(async () => {
     setIsChecking(true);
     try {
       const response = await fetch("/api/seller/status");
@@ -139,7 +130,16 @@ export default function SellerRejectedPage() {
     } finally {
       setIsChecking(false);
     }
-  };
+  }, [router]);
+
+  // Auto-check status every 10 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      checkVerificationStatus();
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [checkVerificationStatus]);
 
   if (status === "loading") {
     return (

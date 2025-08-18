@@ -30,10 +30,11 @@ interface SellerStats {
 
 interface Order {
   _id: string;
-  productId: {
+  orderItems: {
     title: string;
     image: string;
-  };
+    quantity: number;
+  }[];
   quantity: number;
   totalAmount: number;
   commission: number;
@@ -345,21 +346,26 @@ function SellerDashboard() {
                     className="flex items-center p-3 sm:p-4 rounded-lg bg-sidebar-hover"
                   >
                     <ImageWithFallback
-                      src={order.productId.image}
-                      alt={order.productId.title}
+                      src={order.orderItems[0].image}
+                      alt={order.orderItems[0].title}
                       width={48}
                       height={48}
                       className="h-12 w-12 rounded-lg object-cover mr-4"
                     />
                     <div className="flex-1 min-w-0">
                       <h3 className="text-sm sm:text-base font-medium text-foreground truncate">
-                        {order.productId.title}
+                        {order.orderItems[0].title}
                       </h3>
                       <p className="text-xs sm:text-sm text-muted-foreground">
                         Customer: {maskCustomerInfo(order.buyerName)}
                       </p>
                       <p className="text-xs sm:text-sm text-muted-foreground">
-                        Qty: {order.quantity} | Total: ${order.totalAmount}
+                        Qty:{" "}
+                        {order.orderItems.reduce(
+                          (sum, item) => sum + item.quantity,
+                          0
+                        )}{" "}
+                        | Total: ${order.totalAmount}
                       </p>
                     </div>
                     <div className="text-right ml-3">

@@ -683,6 +683,7 @@ export default function AdminOrdersPage() {
                             <li
                               key={product._id}
                               role="option"
+                              aria-selected="false"
                               className="px-4 py-3 cursor-pointer hover:bg-sidebar-hover"
                               onClick={() => addProductToOrder(product)}
                             >
