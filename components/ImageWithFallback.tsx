@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { Package } from "lucide-react";
-import { validateImageUrl } from "@/lib/image-utils";
+
+// Simple in-memory cache for image loading states
+const imageCache = new Map<string, { loaded: boolean; error: boolean }>();
 
 interface ImageWithFallbackProps {
   src: string;
@@ -30,46 +32,96 @@ export default function ImageWithFallback({
 }: ImageWithFallbackProps) {
   const [imgSrc, setImgSrc] = useState(src);
   const [hasError, setHasError] = useState(false);
-  const [isValidating, setIsValidating] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);
+  const [retryCount, setRetryCount] = useState(0);
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const maxRetries = 2;
 
   useEffect(() => {
-    if (src) {
-      setIsValidating(true);
-      validateImageUrl(src)
-        .then((isValid) => {
-          if (!isValid) {
-            setHasError(true);
-            setImgSrc("");
-          }
-        })
-        .catch(() => {
-          setHasError(true);
-          setImgSrc("");
-        })
-        .finally(() => {
-          setIsValidating(false);
-        });
-    } else {
-      setIsValidating(false);
+    if (!src) {
+      setIsLoading(false);
       setHasError(true);
+      return;
     }
-  }, [src]);
+
+    // Check cache first
+    const cached = imageCache.get(src);
+    if (cached) {
+      if (cached.loaded) {
+        setImgSrc(src);
+        setHasError(false);
+        setIsLoading(false);
+        return;
+      } else if (cached.error) {
+        setHasError(true);
+        setIsLoading(false);
+        return;
+      }
+    }
+
+    // Reset state when src changes
+    setImgSrc(src);
+    setHasError(false);
+    setIsLoading(true);
+    setRetryCount(0);
+
+    // Clear any existing timeout
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+
+    // Set a timeout for loading state (shorter for better UX)
+    timeoutRef.current = setTimeout(() => {
+      if (isLoading) {
+        setIsLoading(false);
+      }
+    }, 2000); // Show loading for max 2 seconds
+
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, [src, isLoading]);
 
   const handleError = () => {
-    if (!hasError) {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+
+    if (retryCount < maxRetries) {
+      // Retry with a slight delay
+      setTimeout(() => {
+        setRetryCount((prev) => prev + 1);
+        setHasError(false);
+        setIsLoading(true);
+      }, 1000);
+    } else {
       setHasError(true);
-      setImgSrc("");
+      setIsLoading(false);
+      // Cache the error state
+      imageCache.set(src, { loaded: false, error: true });
     }
   };
 
+  const handleLoad = () => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+    setHasError(false);
+    setIsLoading(false);
+    // Cache the success state
+    imageCache.set(src, { loaded: true, error: false });
+  };
+
   const handleClick = () => {
-    if (onClick && !hasError && !isValidating) {
+    if (onClick && !hasError && !isLoading) {
       onClick();
     }
   };
 
-  // Show loading state while validating
-  if (isValidating) {
+  // Show loading state
+  if (isLoading) {
     return (
       <div
         className={`flex items-center justify-center bg-gray-100 dark:bg-gray-800 ${className}`}
@@ -110,7 +162,7 @@ export default function ImageWithFallback({
       priority={priority}
       quality={quality}
       onError={handleError}
-      onLoad={() => setHasError(false)}
+      onLoad={handleLoad}
       onClick={onClick}
       style={style}
       unoptimized={src.startsWith("http")} // Don't optimize external images

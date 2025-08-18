@@ -77,7 +77,7 @@ export function validateImageFile(file: File): {
   return { valid: true };
 }
 
-// New utility functions for production image handling
+// Utility functions for production image handling
 export function isExternalImage(url: string): boolean {
   if (!url) return false;
   try {
@@ -93,36 +93,6 @@ export function getImageFallbackUrl(): string {
   return "/placeholder-image.svg";
 }
 
-export function validateImageUrl(url: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    if (!url) {
-      resolve(false);
-      return;
-    }
-
-    const img = new Image();
-    img.onload = () => resolve(true);
-    img.onerror = () => resolve(false);
-
-    // Set a timeout to avoid hanging
-    const timeout = setTimeout(() => {
-      resolve(false);
-    }, 5000);
-
-    img.onload = () => {
-      clearTimeout(timeout);
-      resolve(true);
-    };
-
-    img.onerror = () => {
-      clearTimeout(timeout);
-      resolve(false);
-    };
-
-    img.src = url;
-  });
-}
-
 export function getOptimizedImageUrl(url: string): string {
   // For external images, return as-is since we can't optimize them
   if (isExternalImage(url)) {
@@ -131,4 +101,61 @@ export function getOptimizedImageUrl(url: string): string {
 
   // For internal images, you could add optimization parameters here
   return url;
+}
+
+// Enhanced image loading with retry logic
+export function loadImageWithRetry(
+  url: string,
+  maxRetries: number = 3,
+  retryDelay: number = 1000
+): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    let retryCount = 0;
+
+    const attemptLoad = () => {
+      const img = new Image();
+
+      img.onload = () => resolve(img);
+      img.onerror = () => {
+        retryCount++;
+        if (retryCount < maxRetries) {
+          setTimeout(attemptLoad, retryDelay);
+        } else {
+          reject(
+            new Error(`Failed to load image after ${maxRetries} attempts`)
+          );
+        }
+      };
+
+      img.src = url;
+    };
+
+    attemptLoad();
+  });
+}
+
+// Check if image URL is valid format (without loading)
+export function isValidImageUrl(url: string): boolean {
+  if (!url) return false;
+
+  try {
+    const urlObj = new URL(url);
+    const validProtocols = ["http:", "https:"];
+    const validExtensions = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"];
+
+    // Check protocol
+    if (!validProtocols.includes(urlObj.protocol)) {
+      return false;
+    }
+
+    // Check if it has a valid image extension
+    const hasValidExtension = validExtensions.some((ext) =>
+      urlObj.pathname.toLowerCase().includes(ext)
+    );
+
+    // If no extension, assume it's valid (could be a dynamic URL)
+    return hasValidExtension || urlObj.pathname.includes("/");
+  } catch {
+    return false;
+  }
 }

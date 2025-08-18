@@ -10,7 +10,7 @@ import {
   Filter,
   X,
 } from "lucide-react";
-import ImageWithFallback from "@/components/ImageWithFallback";
+import CatalogImage from "@/components/CatalogImage";
 
 interface Product {
   _id: string;
@@ -288,13 +288,13 @@ export default function Store() {
               className="card p-4 hover:shadow-lg transition-all duration-300 group cursor-pointer"
             >
               <div className="relative mb-4">
-                <div className="aspect-square relative overflow-hidden rounded-lg bg-muted">
-                  <ImageWithFallback
+                <div className="relative">
+                  <CatalogImage
                     src={product.image_url}
                     alt={product.title}
                     width={300}
-                    height={300}
-                    className="object-cover group-hover:scale-105 transition-transform duration-300"
+                    height={200}
+                    className="w-full h-48 object-cover"
                   />
                 </div>
                 <button className="absolute top-2 right-2 p-2 bg-card/80 backdrop-blur-sm rounded-full hover:bg-card transition-colors">
