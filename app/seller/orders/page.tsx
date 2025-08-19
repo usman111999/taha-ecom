@@ -309,17 +309,39 @@ export default function SellerOrdersPage() {
 
         // Update the order locally instead of fetching all orders
         if (result.order) {
-          setOrders((prevOrders) =>
-            prevOrders.map((order) =>
-              order._id === pinOrderId
-                ? {
-                    ...order,
-                    status: result.order.status,
-                    paymentStatus: result.order.paymentStatus,
-                  }
-                : order
-            )
-          );
+          console.log("Updating order status:", {
+            pinOrderId,
+            resultOrder: result.order,
+            currentOrders: orders,
+          });
+
+          setOrders((prevOrders) => {
+            const updatedOrders = prevOrders.map((order) => {
+              // Check if this is the specific order that was processed
+              if (order._id === pinOrderId) {
+                console.log("Found order to update:", {
+                  orderId: order._id,
+                  oldStatus: order.status,
+                  newStatus: "confirmed",
+                });
+
+                // Update the status to confirmed since it was successfully processed
+                return {
+                  ...order,
+                  status: "confirmed" as const, // Force status to confirmed for the separated order
+                  paymentStatus: "paid" as const, // Force payment status to paid
+                };
+              }
+              return order;
+            });
+
+            console.log("Updated orders:", updatedOrders);
+            return updatedOrders;
+          });
+
+          // Force refresh orders to ensure we have the latest data from the database
+          console.log("Forcing refresh of orders...");
+          fetchOrders();
         }
 
         // Close modal

@@ -27,6 +27,8 @@ interface OrderItem {
   price: number;
   image: string;
   quantity: number;
+  status?: string;
+  paymentStatus?: string;
 }
 
 interface Order {
@@ -202,14 +204,23 @@ export default function AdminOrdersPage() {
     }
   };
 
-  const handleStatusUpdate = async (orderId: string, newStatus: string) => {
+  const handleStatusUpdate = async (
+    orderId: string,
+    newStatus: string,
+    itemIndex?: number
+  ) => {
     try {
+      const body =
+        itemIndex !== undefined
+          ? { status: newStatus, itemIndex }
+          : { status: newStatus };
+
       const response = await fetch(`/api/admin/orders/${orderId}/status`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ status: newStatus }),
+        body: JSON.stringify(body),
       });
 
       if (response.ok) {
@@ -298,6 +309,15 @@ export default function AdminOrdersPage() {
       (total, item) => total + item.price * item.quantity,
       0
     );
+  };
+
+  // Helper function to truncate product titles to 4 words
+  const truncateTitle = (title: string, maxWords: number = 4) => {
+    const words = title.split(" ");
+    if (words.length <= maxWords) {
+      return title;
+    }
+    return words.slice(0, maxWords).join(" ") + "...";
   };
 
   const getStatusColor = (status: string) => {
@@ -955,7 +975,7 @@ export default function AdminOrdersPage() {
                             />
                             <div>
                               <div className="text-sm font-medium text-foreground">
-                                {item.title}
+                                {truncateTitle(item.title, 3)}
                               </div>
                               <div className="text-sm text-muted-foreground">
                                 Qty: {item.quantity} × ${item.price}
@@ -1025,18 +1045,60 @@ export default function AdminOrdersPage() {
                           <Eye className="w-4 h-4" />
                           View
                         </button>
-                        <select
-                          value={order.status}
-                          onChange={(e) =>
-                            handleStatusUpdate(order._id, e.target.value)
-                          }
-                          className="px-2 py-1 text-xs border border-border rounded bg-background"
-                        >
-                          <option value="pending">Pending</option>
-                          <option value="confirmed">Confirmed</option>
-                          <option value="on_the_way">On The Way</option>
-                          <option value="delivered">Delivered</option>
-                        </select>
+
+                        {/* Overall Order Status Update */}
+                        <div className="flex flex-col space-y-1">
+                          <label className="text-xs text-muted-foreground">
+                            Order:
+                          </label>
+                          <select
+                            value={order.status}
+                            onChange={(e) =>
+                              handleStatusUpdate(order._id, e.target.value)
+                            }
+                            className="px-2 py-1 text-xs border border-border rounded bg-background"
+                          >
+                            <option value="pending">Pending</option>
+                            <option value="confirmed">Confirmed</option>
+                            <option value="on_the_way">On The Way</option>
+                            <option value="delivered">Delivered</option>
+                          </select>
+                        </div>
+
+                        {/* Individual Item Status Updates */}
+                        {order.orderItems.length > 1 && (
+                          <div className="flex flex-col space-y-1">
+                            <label className="text-xs text-muted-foreground">
+                              Items:
+                            </label>
+                            {order.orderItems.map((item, index) => (
+                              <div
+                                key={index}
+                                className="flex items-center space-x-1"
+                              >
+                                <span className="text-xs text-muted-foreground w-4">
+                                  {index + 1}:
+                                </span>
+                                <select
+                                  value={item.status || "pending"}
+                                  onChange={(e) =>
+                                    handleStatusUpdate(
+                                      order._id,
+                                      e.target.value,
+                                      index
+                                    )
+                                  }
+                                  className="px-1 py-0.5 text-xs border border-border rounded bg-background"
+                                >
+                                  <option value="pending">Pending</option>
+                                  <option value="confirmed">Confirmed</option>
+                                  <option value="on_the_way">On The Way</option>
+                                  <option value="delivered">Delivered</option>
+                                </select>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </td>
                   </tr>

@@ -4,6 +4,7 @@ import dbConnect from "@/lib/mongodb";
 import Order from "@/models/Order";
 import Wallet from "@/models/Wallet";
 import WalletTransaction from "@/models/WalletTransaction";
+import User from "@/models/User";
 
 export async function POST(
   request: NextRequest,
@@ -52,15 +53,17 @@ export async function POST(
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
+    console.log("Debug order details:", {
+      orderId: order._id,
+      sellerId: order.sellerId,
+      requestedSellerId: sellerId,
+      orderStatus: order.status,
+      orderItems: order.orderItems,
+      itemIndex,
+    });
+
     if (order.sellerId.toString() !== sellerId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-    }
-
-    if (order.status !== "pending") {
-      return NextResponse.json(
-        { error: "Order is not in pending status" },
-        { status: 400 }
-      );
     }
 
     // Get the specific order item if this is a separated order
@@ -79,10 +82,40 @@ export async function POST(
           : null;
     }
 
+    console.log("Debug order item details:", {
+      orderId: order._id,
+      itemIndex,
+      totalOrderItems: order.orderItems?.length || 0,
+      selectedOrderItem: orderItem,
+      orderItemPrice: orderItem?.price,
+      orderItemQuantity: orderItem?.quantity,
+      orderItemStatus: orderItem?.status,
+      orderItemPaymentStatus: orderItem?.paymentStatus,
+    });
+
     if (!orderItem) {
+      console.log("Order item not found:", {
+        orderId: order._id,
+        itemIndex,
+        orderItems: order.orderItems,
+      });
       return NextResponse.json(
         { error: "Order item not found" },
-        { status: 404 }
+        { status: 400 }
+      );
+    }
+
+    // Check if the specific item is in pending status
+    if ((orderItem.status || "pending") !== "pending") {
+      console.log("Order item status validation failed:", {
+        orderId: order._id,
+        itemIndex,
+        currentStatus: orderItem.status || "pending",
+        expectedStatus: "pending",
+      });
+      return NextResponse.json(
+        { error: "Order item is not in pending status" },
+        { status: 400 }
       );
     }
 
@@ -90,9 +123,7 @@ export async function POST(
     const itemAmount = orderItem.price * orderItem.quantity;
 
     // Validate transaction pin
-    const user = await import("@/models/User").then((m) =>
-      m.default.findById(sellerId)
-    );
+    const user = await User.findById(sellerId);
     if (!user || !user.transactionPin) {
       return NextResponse.json(
         { error: "No transaction PIN set for this seller" },
@@ -173,25 +204,105 @@ export async function POST(
     });
     await deductionTransaction.save();
 
-    // Update order status
-    order.status = "confirmed";
-    order.paymentStatus = "paid";
-    await order.save();
+    // Update only the specific order item status, not the entire order
+    try {
+      if (
+        id.includes("_item_") &&
+        order.orderItems &&
+        order.orderItems.length > itemIndex
+      ) {
+        // Update specific item status - use markModified to ensure Mongoose detects the change
+        order.orderItems[itemIndex].status = "confirmed";
+        order.orderItems[itemIndex].paymentStatus = "paid";
 
-    // Ensure Product model is loaded before populating
-    await import("@/models/Product");
+        // Mark the orderItems array as modified to ensure Mongoose saves the changes
+        order.markModified("orderItems");
 
-    // Populate the order with product details before returning
-    const populatedOrder = await Order.findById(order._id).populate(
-      "orderItems.productId",
-      "title image price"
-    );
+        console.log("Updated specific item:", {
+          itemIndex,
+          newStatus: order.orderItems[itemIndex].status,
+          newPaymentStatus: order.orderItems[itemIndex].paymentStatus,
+        });
+      } else {
+        // If no specific item index, update the first item
+        if (order.orderItems && order.orderItems.length > 0) {
+          order.orderItems[0].status = "confirmed";
+          order.orderItems[0].paymentStatus = "paid";
 
+          // Mark the orderItems array as modified
+          order.markModified("orderItems");
+
+          console.log("Updated first item:", {
+            newStatus: order.orderItems[0].status,
+            newPaymentStatus: order.orderItems[0].paymentStatus,
+          });
+        }
+      }
+
+      // Check if all items are now confirmed to update overall order status
+      const allItemsConfirmed = order.orderItems?.every(
+        (item: { status?: string }) =>
+          (item.status || "pending") === "confirmed"
+      );
+      const allItemsPaid = order.orderItems?.every(
+        (item: { paymentStatus?: string }) =>
+          (item.paymentStatus || "pending") === "paid"
+      );
+
+      console.log("Status check results:", {
+        allItemsConfirmed,
+        allItemsPaid,
+        totalItems: order.orderItems?.length,
+        itemStatuses: order.orderItems?.map(
+          (item: { status?: string; paymentStatus?: string }) => ({
+            status: item.status || "pending",
+            paymentStatus: item.paymentStatus || "pending",
+          })
+        ),
+      });
+
+      if (allItemsConfirmed) {
+        order.status = "confirmed";
+      }
+      if (allItemsPaid) {
+        order.paymentStatus = "paid";
+      }
+
+      console.log("Saving order with status:", {
+        overallStatus: order.status,
+        overallPaymentStatus: order.paymentStatus,
+      });
+
+      await order.save();
+      console.log("Order saved successfully");
+
+      // Verify the save worked by checking the updated order
+      const updatedOrder = await Order.findById(order._id);
+      if (updatedOrder) {
+        console.log("Verification - Updated order item statuses:", {
+          item0Status: updatedOrder.orderItems[0]?.status,
+          item0PaymentStatus: updatedOrder.orderItems[0]?.paymentStatus,
+          item1Status: updatedOrder.orderItems[1]?.status,
+          item1PaymentStatus: updatedOrder.orderItems[1]?.paymentStatus,
+        });
+      }
+    } catch (saveError) {
+      console.error("Error saving order:", saveError);
+      const errorMessage =
+        saveError instanceof Error ? saveError.message : "Unknown error";
+      return NextResponse.json(
+        { error: "Failed to update order status", details: errorMessage },
+        { status: 500 }
+      );
+    }
+
+    // Return the updated order without populate to avoid schema registration issues
     return NextResponse.json({
       message: "Order processed successfully",
       order: {
-        ...populatedOrder.toObject(),
-        _id: populatedOrder._id.toString(),
+        ...order.toObject(),
+        _id: id, // Return the separated order ID that was requested, not the original order ID
+        originalOrderId: order._id.toString(), // Include the original order ID for reference
       },
       wallet: {
         balance: wallet.balance,

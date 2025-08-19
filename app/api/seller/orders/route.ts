@@ -49,10 +49,9 @@ export async function GET() {
 
     const sellerId = (session as { user: { id: string } }).user.id;
 
-    // Fetch orders and populate product details
-    const orders = await Order.find({ sellerId })
-      .populate("orderItems.productId", "title image price")
-      .sort({ createdAt: -1 });
+    // Fetch orders without populate to avoid schema registration issues
+    // Product data is already stored in orderItems
+    const orders = await Order.find({ sellerId }).sort({ createdAt: -1 });
 
     // Separate multi-item orders into individual orders with proper order numbers
     const separatedOrders: SeparatedOrder[] = [];
@@ -64,10 +63,6 @@ export async function GET() {
         // Create separate order for each item with proper order number
         orderData.orderItems.forEach(
           (item: Record<string, unknown>, index: number) => {
-            const product = item.productId as Record<string, unknown>;
-            const isPopulated =
-              product && typeof product === "object" && "_id" in product;
-
             // Create a proper order number based on original order ID and item index
             const orderNumber = `${orderData._id.toString().slice(-8)}-${String(
               index + 1
@@ -80,21 +75,11 @@ export async function GET() {
               sellerId: orderData.sellerId.toString(),
               orderItems: [
                 {
-                  productId: isPopulated
-                    ? (product._id as string)
-                    : (item.productId as string),
+                  productId: item.productId as string,
                   quantity: Number(item.quantity) || 0,
-                  title:
-                    (item.title as string) ||
-                    (isPopulated
-                      ? (product.title as string)
-                      : "Unknown Product"),
-                  image:
-                    (item.image as string) ||
-                    (isPopulated ? (product.image as string) : ""),
-                  price:
-                    Number(item.price) ||
-                    (isPopulated ? Number(product.price) : 0),
+                  title: (item.title as string) || "Unknown Product",
+                  image: (item.image as string) || "",
+                  price: Number(item.price) || 0,
                 },
               ],
               totalAmount: Number(item.price) * Number(item.quantity) || 0,
@@ -104,8 +89,11 @@ export async function GET() {
               buyerEmail: orderData.buyerEmail,
               buyerPhone: orderData.buyerPhone,
               buyerAddress: orderData.buyerAddress,
-              status: orderData.status,
-              paymentStatus: orderData.paymentStatus,
+              status: (item.status as string) || orderData.status || "pending",
+              paymentStatus:
+                (item.paymentStatus as string) ||
+                orderData.paymentStatus ||
+                "pending",
               seenBySeller: orderData.seenBySeller,
               createdAt: orderData.createdAt,
               updatedAt: orderData.updatedAt,

@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSessionWithAuth, checkAdminAuth } from "@/lib/auth-utils";
 import dbConnect from "@/lib/mongodb";
 import SellerProduct from "@/models/SellerProduct";
+// Product model is imported to ensure schema registration for populate operations
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+import Product from "@/models/Product";
 
 export async function GET(
   request: NextRequest,

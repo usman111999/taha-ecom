@@ -6,6 +6,8 @@ export interface IOrderItem {
   price: number;
   title: string;
   image: string;
+  status: "pending" | "confirmed" | "on_the_way" | "delivered";
+  paymentStatus: "pending" | "paid" | "failed";
 }
 
 export interface IOrder extends mongoose.Document {
@@ -48,6 +50,16 @@ const orderItemSchema = new mongoose.Schema<IOrderItem>({
   image: {
     type: String,
     required: true,
+  },
+  status: {
+    type: String,
+    enum: ["pending", "confirmed", "on_the_way", "delivered"],
+    default: "pending",
+  },
+  paymentStatus: {
+    type: String,
+    enum: ["pending", "paid", "failed"],
+    default: "pending",
   },
 });
 

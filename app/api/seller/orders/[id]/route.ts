@@ -38,9 +38,10 @@ export async function GET(
       itemIndex = parseInt(parts[1]) || 0;
     }
 
-    const order = await Order.findOne({ _id: originalOrderId, sellerId })
-      .populate("orderItems.productId", "title image price description")
-      .populate("sellerId", "storeName email");
+    const order = await Order.findOne({
+      _id: originalOrderId,
+      sellerId,
+    }).populate("sellerId", "storeName email");
 
     if (!order) {
       return NextResponse.json({ message: "Order not found" }, { status: 404 });
@@ -116,24 +117,13 @@ export async function GET(
       totalAmount: itemTotalAmount, // Use item-specific total
       commission: itemCommission, // Use item-specific commission
       orderItems: orderItems.map((item: Record<string, unknown>) => {
-        const product = item.productId as Record<string, unknown>;
-        const isPopulated =
-          product && typeof product === "object" && "_id" in product;
-
         return {
-          productId: isPopulated
-            ? (product._id as string)
-            : (item.productId as string),
+          productId: item.productId as string,
           quantity: Number(item.quantity) || 0,
-          title:
-            (item.title as string) ||
-            (isPopulated ? (product.title as string) : "Unknown Product"),
-          image:
-            (item.image as string) ||
-            (isPopulated ? (product.image as string) : ""),
-          price:
-            Number(item.price) || (isPopulated ? Number(product.price) : 0),
-          description: isPopulated ? (product.description as string) : "",
+          title: (item.title as string) || "Unknown Product",
+          image: (item.image as string) || "",
+          price: Number(item.price) || 0,
+          description: (item.description as string) || "",
         };
       }),
       buyerName: maskName(order.buyerName),
