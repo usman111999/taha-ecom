@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import DashboardLayout from "@/components/DashboardLayout";
 import toast from "react-hot-toast";
-import ImageWithFallback from "@/components/ImageWithFallback";
+import OrderImage from "@/components/OrderImage";
 
 interface OrderItem {
   productId: string;
@@ -88,6 +88,37 @@ export default function SellerOrdersPage() {
         const data = await response.json();
         console.log("Orders fetched successfully:", data.length, "orders");
         console.log("Setting orders state with:", data);
+
+        // Log image URLs for debugging
+        if (
+          data.length > 0 &&
+          data[0].orderItems &&
+          data[0].orderItems.length > 0
+        ) {
+          console.log(
+            "Sample order item image URL:",
+            data[0].orderItems[0].image
+          );
+          console.log("Sample order item data:", data[0].orderItems[0]);
+
+          // Test if the image URL is valid
+          const testUrl = data[0].orderItems[0].image;
+          if (testUrl) {
+            try {
+              const url = new URL(testUrl);
+              console.log("Image URL is valid:", {
+                protocol: url.protocol,
+                hostname: url.hostname,
+                pathname: url.pathname,
+                fullUrl: url.href,
+              });
+
+              // Image accessibility testing removed from UI - only logged to console
+            } catch (error) {
+              console.error("Invalid image URL:", testUrl, error);
+            }
+          }
+        }
 
         // Ensure data is an array
         if (Array.isArray(data)) {
@@ -591,7 +622,36 @@ export default function SellerOrdersPage() {
       >
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table
+              className="w-full border-collapse"
+              style={{
+                tableLayout: "fixed",
+                width: "100%",
+                borderCollapse: "collapse",
+              }}
+            >
+              <colgroup>
+                <col className="w-36 lg:w-44" style={{ width: "144px" }} />{" "}
+                {/* Order Number */}
+                <col className="w-80 lg:w-96" style={{ width: "320px" }} />{" "}
+                {/* Product */}
+                <col className="w-52 lg:w-60" style={{ width: "208px" }} />{" "}
+                {/* Customer */}
+                <col className="w-24 lg:w-28" style={{ width: "96px" }} />{" "}
+                {/* Quantity */}
+                <col className="w-32 lg:w-36" style={{ width: "128px" }} />{" "}
+                {/* Total Amount */}
+                <col className="w-32 lg:w-36" style={{ width: "128px" }} />{" "}
+                {/* Commission */}
+                <col className="w-36 lg:w-40" style={{ width: "144px" }} />{" "}
+                {/* Payment Status */}
+                <col className="w-36 lg:w-40" style={{ width: "144px" }} />{" "}
+                {/* Order Status */}
+                <col className="w-36 lg:w-44" style={{ width: "144px" }} />{" "}
+                {/* Date */}
+                <col className="w-36 lg:w-44" style={{ width: "144px" }} />{" "}
+                {/* Actions */}
+              </colgroup>
               <thead className="bg-sidebar-hover">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
@@ -631,30 +691,65 @@ export default function SellerOrdersPage() {
                   <tr
                     key={order._id}
                     className="hover:bg-sidebar-hover transition-colors"
+                    style={{
+                      height: "112px !important",
+                      minHeight: "112px !important",
+                      maxHeight: "112px !important",
+                      lineHeight: "112px !important",
+                    }}
                   >
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td
+                      className="px-6 py-5 whitespace-nowrap align-top"
+                      style={{
+                        height: "112px !important",
+                        minHeight: "112px !important",
+                        maxHeight: "112px !important",
+                      }}
+                    >
                       <div className="text-sm font-medium text-foreground">
                         {order.orderNumber}
                       </div>
                       {order._id.includes("_item_") && (
-                        <div className="text-xs text-muted-foreground">
+                        <div className="text-xs text-muted-foreground mt-1">
                           Individual Item
                         </div>
                       )}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center">
+                    <td
+                      className="px-6 py-5 whitespace-nowrap align-top"
+                      style={{
+                        height: "112px !important",
+                        minHeight: "112px !important",
+                        maxHeight: "112px !important",
+                      }}
+                    >
+                      <div className="flex items-start h-full">
                         {order.orderItems && order.orderItems.length > 0 ? (
                           <>
-                            <ImageWithFallback
-                              src={order.orderItems[0].image}
-                              alt={order.orderItems[0].title}
-                              width={48}
-                              height={48}
-                              className="h-12 w-12 rounded-lg object-cover mr-4"
-                            />
-                            <div>
-                              <div className="text-sm font-medium text-foreground">
+                            <div
+                              className="flex-shrink-0 rounded-lg overflow-hidden bg-gray-100 border border-gray-200 shadow-sm"
+                              style={{
+                                height: "80px !important",
+                                minWidth: "80px !important",
+                                minHeight: "80px !important",
+                                maxWidth: "80px !important",
+                                maxHeight: "80px !important",
+                                flexShrink: "0 !important",
+                                overflow: "hidden",
+                                width: "100%",
+                                justifyContent: "center",
+                                display: "flex",
+                              }}
+                            >
+                              <OrderImage
+                                src={order.orderItems[0].image}
+                                alt={order.orderItems[0].title}
+                                width={80}
+                                height={80}
+                              />
+                            </div>
+                            <div className="ml-4 min-w-0 flex-1">
+                              <div className="text-sm font-medium text-foreground truncate max-w-56">
                                 {truncateWords(order.orderItems[0].title)}
                                 {order.orderItems.length > 1 && (
                                   <span className="ml-2 text-xs text-muted-foreground">
@@ -662,7 +757,7 @@ export default function SellerOrdersPage() {
                                   </span>
                                 )}
                               </div>
-                              <div className="text-sm text-muted-foreground">
+                              <div className="text-sm text-muted-foreground mt-1">
                                 {formatCurrency(
                                   Number(order.orderItems[0]?.price ?? 0)
                                 )}
@@ -671,10 +766,24 @@ export default function SellerOrdersPage() {
                           </>
                         ) : (
                           <div className="flex items-center text-muted-foreground">
-                            <div className="h-12 w-12 rounded-lg bg-sidebar-hover mr-4 flex items-center justify-center">
-                              <Package className="w-5 h-5" />
+                            <div
+                              className="flex-shrink-0 rounded-lg bg-sidebar-hover flex items-center justify-center border border-gray-200 shadow-sm"
+                              style={{
+                                height: "80px !important",
+                                minWidth: "80px !important",
+                                minHeight: "80px !important",
+                                maxWidth: "80px !important",
+                                maxHeight: "80px !important",
+                                flexShrink: "0 !important",
+                                overflow: "hidden",
+                                width: "100%",
+                                justifyContent: "center",
+                                display: "flex",
+                              }}
+                            >
+                              <Package className="w-7 h-7" />
                             </div>
-                            <div>
+                            <div className="ml-4 min-w-0 flex-1">
                               <div className="text-sm font-medium">
                                 No items
                               </div>
@@ -686,7 +795,14 @@ export default function SellerOrdersPage() {
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td
+                      className="px-6 py-5 whitespace-nowrap align-top"
+                      style={{
+                        height: "112px !important",
+                        minHeight: "112px !important",
+                        maxHeight: "112px !important",
+                      }}
+                    >
                       <div className="flex items-center">
                         <div className="w-8 h-8 bg-primary/20 rounded-full flex items-center justify-center">
                           <User className="w-4 h-4 text-primary" />
@@ -701,22 +817,50 @@ export default function SellerOrdersPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td
+                      className="px-6 py-5 whitespace-nowrap align-top"
+                      style={{
+                        height: "112px !important",
+                        minHeight: "112px !important",
+                        maxHeight: "112px !important",
+                      }}
+                    >
                       <div className="text-sm font-medium text-foreground">
                         {order.orderItems[0]?.quantity || 0}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td
+                      className="px-6 py-5 whitespace-nowrap align-top"
+                      style={{
+                        height: "112px !important",
+                        minHeight: "112px !important",
+                        maxHeight: "112px !important",
+                      }}
+                    >
                       <div className="text-sm font-medium text-foreground">
                         {formatCurrency(order.totalAmount)}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td
+                      className="px-6 py-5 whitespace-nowrap align-top"
+                      style={{
+                        height: "112px !important",
+                        minHeight: "112px !important",
+                        maxHeight: "112px !important",
+                      }}
+                    >
                       <div className="text-sm font-medium text-success">
                         {formatCurrency(order.commission)}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td
+                      className="px-6 py-5 whitespace-nowrap align-top"
+                      style={{
+                        height: "112px !important",
+                        minHeight: "112px !important",
+                        maxHeight: "112px !important",
+                      }}
+                    >
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                           order.paymentStatus === "paid"
@@ -730,7 +874,14 @@ export default function SellerOrdersPage() {
                           order.paymentStatus.slice(1)}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td
+                      className="px-6 py-5 whitespace-nowrap align-top"
+                      style={{
+                        height: "112px !important",
+                        minHeight: "112px !important",
+                        maxHeight: "112px !important",
+                      }}
+                    >
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusChipStyle(
                           order.status
@@ -742,7 +893,14 @@ export default function SellerOrdersPage() {
                         </span>
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td
+                      className="px-6 py-5 whitespace-nowrap align-top"
+                      style={{
+                        height: "112px !important",
+                        minHeight: "112px !important",
+                        maxHeight: "112px !important",
+                      }}
+                    >
                       <div className="text-sm text-foreground">
                         {formatDate(order.createdAt)}
                       </div>
@@ -751,7 +909,14 @@ export default function SellerOrdersPage() {
                         {new Date(order.createdAt).toLocaleTimeString()}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td
+                      className="px-6 py-5 whitespace-nowrap align-top"
+                      style={{
+                        height: "112px !important",
+                        minHeight: "112px !important",
+                        maxHeight: "112px !important",
+                      }}
+                    >
                       <div className="flex gap-2">
                         <button
                           onClick={() =>

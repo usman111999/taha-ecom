@@ -182,7 +182,7 @@ export default function SellerStorePage() {
                 src={product.image}
                 alt={product.title}
                 width={300}
-                height={200}
+                height={192}
                 className="w-full h-48 object-cover"
               />
             </div>

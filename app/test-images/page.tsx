@@ -1,82 +1,59 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import SimpleImage from "@/components/SimpleImage";
-
-interface Product {
-  _id: string;
-  title: string;
-  description: string;
-  price: number;
-  image: string;
-  category: string;
-  isActive: boolean;
-}
+import { useState } from "react";
+import OrderImage from "@/components/OrderImage";
 
 export default function TestImagesPage() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        const response = await fetch("/api/products?limit=5");
-        const data = await response.json();
-        console.log("Products data:", data);
-        setProducts(data.products || []);
-      } catch (error) {
-        console.error("Error fetching products:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchProducts();
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="container mx-auto p-8">
-        <h1 className="text-2xl font-bold mb-4">Loading products...</h1>
-      </div>
-    );
-  }
+  const [testUrls] = useState([
+    "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400",
+    "https://images.unsplash.com/photo-1601597111158-2fceff292cdc?w=400",
+    "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=400",
+    "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=400",
+    "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=400",
+    "https://images.unsplash.com/photo-1541140532154-b024d705b90a?w=400",
+  ]);
 
   return (
     <div className="container mx-auto p-8">
-      <h1 className="text-2xl font-bold mb-4">Image Loading Test</h1>
+      <h1 className="text-3xl font-bold mb-8">Image Loading Test</h1>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {products.map((product) => (
-          <div key={product._id} className="border rounded-lg p-4">
-            <h3 className="font-semibold mb-2">{product.title}</h3>
-            <p className="text-sm text-gray-600 mb-2">
-              Image URL: {product.image}
-            </p>
-
-            <div className="mb-4">
-              <SimpleImage
-                src={product.image}
-                alt={product.title}
-                width={200}
-                height={150}
-                className="w-full h-32 object-cover rounded"
-              />
+        {testUrls.map((url, index) => (
+          <div key={index} className="border rounded-lg p-4">
+            <h3 className="text-lg font-semibold mb-2">
+              Test Image {index + 1}
+            </h3>
+            <OrderImage
+              src={url}
+              alt={`Test image ${index + 1}`}
+              width={200}
+              height={200}
+              className="w-full h-48 object-cover rounded-lg"
+              showDebugInfo={true}
+            />
+            <div className="mt-2">
+              <p className="text-sm text-gray-600 break-all">{url}</p>
             </div>
-
-            <p className="text-sm text-gray-600">Price: ${product.price}</p>
-            <p className="text-sm text-gray-600">
-              Category: {product.category}
-            </p>
           </div>
         ))}
       </div>
 
-      {products.length === 0 && (
-        <div className="text-center py-8">
-          <p className="text-gray-600">No products found</p>
-        </div>
-      )}
+      <div className="mt-8 p-4 bg-gray-100 rounded-lg">
+        <h2 className="text-xl font-semibold mb-4">Debug Information</h2>
+        <p className="text-sm text-gray-700">
+          This page tests the OrderImage component with various image URLs.
+          Check the browser console for detailed loading logs.
+        </p>
+        <p className="text-sm text-gray-700 mt-2">
+          If images are not loading, the issue might be:
+        </p>
+        <ul className="text-sm text-gray-700 mt-2 list-disc list-inside">
+          <li>Next.js image domain restrictions</li>
+          <li>Image URL format issues</li>
+          <li>Network/CORS problems</li>
+          <li>Image optimization conflicts</li>
+        </ul>
+      </div>
     </div>
   );
 }

@@ -57,15 +57,53 @@ const nextConfig: NextConfig = {
         port: "",
         pathname: "/**",
       },
+      // Add more specific domains for better image loading
       {
-        protocol: "http",
-        hostname: "**",
+        protocol: "https",
+        hostname: "images-na.ssl-images-amazon.com",
         port: "",
         pathname: "/**",
       },
       {
         protocol: "https",
-        hostname: "**",
+        hostname: "amazon.com",
+        port: "",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "lazada.com",
+        port: "",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "alibaba.com",
+        port: "",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "alicdn.com",
+        port: "",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "slatic.net",
+        port: "",
+        pathname: "/**",
+      },
+      // Generic patterns for any external images - these should catch most URLs
+      {
+        protocol: "http",
+        hostname: "*",
+        port: "",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
+        hostname: "*",
         port: "",
         pathname: "/**",
       },
@@ -74,6 +112,9 @@ const nextConfig: NextConfig = {
     contentDispositionType: "attachment",
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
     unoptimized: true, // Disable optimization for external images
+    formats: ["image/webp", "image/avif"],
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
+    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
   },
   experimental: {
     optimizePackageImports: ["lucide-react"],

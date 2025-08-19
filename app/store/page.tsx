@@ -10,7 +10,7 @@ import {
   Filter,
   X,
 } from "lucide-react";
-import CatalogImage from "@/components/CatalogImage";
+import SimpleWorkingImage from "@/components/SimpleWorkingImage";
 
 interface Product {
   _id: string;
@@ -289,7 +289,7 @@ export default function Store() {
             >
               <div className="relative mb-4">
                 <div className="relative">
-                  <CatalogImage
+                  <SimpleWorkingImage
                     src={product.image_url}
                     alt={product.title}
                     width={300}
