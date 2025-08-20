@@ -736,7 +736,7 @@ export default function SellerOrdersPage() {
                                 maxHeight: "80px !important",
                                 flexShrink: "0 !important",
                                 overflow: "hidden",
-                                width: "100%",
+                                // width: "100%",
                                 justifyContent: "center",
                                 display: "flex",
                               }}
