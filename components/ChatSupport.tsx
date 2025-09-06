@@ -4,7 +4,15 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { io, Socket } from "socket.io-client";
 import Image from "next/image";
-import { Upload, X, ZoomIn, ZoomOut, RotateCcw, Send } from "lucide-react";
+import {
+  Upload,
+  X,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  Send,
+  ArrowDown,
+} from "lucide-react";
 import { validateImageFile } from "@/lib/image-utils";
 
 interface Message {
@@ -52,10 +60,22 @@ export default function ChatSupport({
   });
   const [imageZoom, setImageZoom] = useState(1);
   const [imageRotation, setImageRotation] = useState(0);
+  const [showScrollButton, setShowScrollButton] = useState(false);
+  const [hasInitiallyScrolled, setHasInitiallyScrolled] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const hasMarkedAsSeen = useRef(false);
   const socketRef = useRef<Socket | null>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const isUserScrolling = useRef(false);
+  const shouldAutoScroll = useRef(true);
+  const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const lastScrollTop = useRef(0);
+  const isScrollingUp = useRef(false);
+  const userScrolledUpRecently = useRef(false);
+  const userManuallyScrolled = useRef(false);
+  const autoScrollDisabled = useRef(false);
+  const hasUserEverScrolledUp = useRef(false);
 
   const userId = (session?.user as ExtendedUser)?.id;
   const role = (session?.user as ExtendedUser)?.role;
@@ -112,8 +132,22 @@ export default function ChatSupport({
     }
   }, [userId, role, receiverId, fetchMessages]);
 
+  // Initial scroll to bottom when messages are first loaded - ONLY ON FIRST LOAD
   useEffect(() => {
-    scrollToBottom();
+    if (messages.length > 0 && !isLoading && !hasInitiallyScrolled) {
+      console.log("✅ Initial auto-scroll - scrolling to bottom on first load");
+      scrollToBottom();
+      setHasInitiallyScrolled(true);
+    }
+  }, [isLoading, messages.length, hasInitiallyScrolled]);
+
+  // COMPLETELY DISABLE AUTO-SCROLL - Only manual scrolling allowed
+  useEffect(() => {
+    // NO AUTO-SCROLL AT ALL - Let user control scrolling manually
+    // This effect runs when new messages arrive, but we don't auto-scroll
+    console.log(
+      "🚫 New messages arrived - NO AUTO-SCROLL (manual scrolling only)"
+    );
   }, [messages]);
 
   // Mark messages as seen when component mounts (for sellers)
@@ -145,12 +179,16 @@ export default function ChatSupport({
 
     const initializeSocket = async () => {
       try {
-        await fetch("/api/support-socket");
+        // Don't await the fetch - just initialize socket directly
         socket = io({
           path: "/api/support-socket",
           transports: ["websocket", "polling"],
-          timeout: 20000,
+          timeout: 5000,
           forceNew: true,
+          reconnection: true,
+          reconnectionDelay: 2000,
+          reconnectionAttempts: 3,
+          autoConnect: true,
         });
 
         socket.on("connect", () => {
@@ -175,14 +213,70 @@ export default function ChatSupport({
           if (role === "seller" && msg.senderRole === "admin") {
             markMessagesAsSeen();
           }
+
+          // Dispatch custom event to update sidebar badge
+          // For admin: if message is from seller, show badge
+          // For seller: if message is from admin, show badge
+          if (
+            (role === "admin" && msg.senderRole === "seller") ||
+            (role === "seller" && msg.senderRole === "admin")
+          ) {
+            console.log(
+              "📢 Dispatching updateSupportBadge event for new message"
+            );
+
+            // Fetch the actual unseen count and dispatch it
+            const fetchAndDispatchBadgeUpdate = async () => {
+              try {
+                const endpoint =
+                  role === "admin"
+                    ? `/api/admin/total-unseen-messages?adminId=${userId}`
+                    : "/api/seller/total-unseen-messages";
+
+                const response = await fetch(endpoint);
+                if (response.ok) {
+                  const data = await response.json();
+                  const updatedCount = data.totalUnseenCount || 0;
+
+                  window.dispatchEvent(
+                    new CustomEvent("updateSupportBadge", {
+                      detail: { count: updatedCount },
+                    })
+                  );
+                }
+              } catch (error) {
+                console.error("Failed to fetch updated badge count:", error);
+                // Fallback: show badge with count 1
+                window.dispatchEvent(
+                  new CustomEvent("updateSupportBadge", {
+                    detail: { count: 1 },
+                  })
+                );
+              }
+            };
+
+            fetchAndDispatchBadgeUpdate();
+          }
         });
 
         socket.on("connect_error", (error) => {
           console.error("Socket connection error:", error);
         });
 
-        socket.on("disconnect", () => {
-          console.log("Disconnected from socket server");
+        socket.on("disconnect", (reason) => {
+          console.log("Disconnected from socket server:", reason);
+        });
+
+        socket.on("reconnect", (attemptNumber) => {
+          console.log(
+            "Reconnected to socket server after",
+            attemptNumber,
+            "attempts"
+          );
+        });
+
+        socket.on("reconnect_error", (error) => {
+          console.error("Socket reconnection error:", error);
         });
 
         socketRef.current = socket;
@@ -197,12 +291,150 @@ export default function ChatSupport({
       if (socket) {
         socket.disconnect();
       }
+      if (scrollTimeoutRef.current) {
+        clearTimeout(scrollTimeoutRef.current);
+      }
     };
   }, [userId, role, markMessagesAsSeen]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
+
+  const handleManualScrollToBottom = () => {
+    console.log("👆 User manually clicked scroll to bottom");
+    scrollToBottom();
+    setShowScrollButton(false);
+  };
+
+  // Check if user is at the bottom of the chat
+  const isAtBottom = () => {
+    if (!messagesContainerRef.current) return true;
+    const container = messagesContainerRef.current;
+    const threshold = 100; // pixels from bottom
+    return (
+      container.scrollTop + container.clientHeight >=
+      container.scrollHeight - threshold
+    );
+  };
+
+  // Handle scroll events to detect user interaction
+  const handleScroll = useCallback(() => {
+    if (!messagesContainerRef.current) return;
+
+    const container = messagesContainerRef.current;
+    const currentScrollTop = container.scrollTop;
+    const scrollDifference = currentScrollTop - lastScrollTop.current;
+
+    // Detect scroll direction with a threshold to avoid false positives
+    if (scrollDifference < -5) {
+      // Reduced threshold for more sensitive detection
+      // Scrolling up (negative difference)
+      isScrollingUp.current = true;
+      isUserScrolling.current = true;
+      shouldAutoScroll.current = false;
+      userScrolledUpRecently.current = true;
+      userManuallyScrolled.current = true;
+      autoScrollDisabled.current = true;
+      hasUserEverScrolledUp.current = true;
+      console.log(
+        "🚫 User scrolling up - PERMANENTLY disabling auto-scroll FOREVER"
+      );
+    } else if (scrollDifference > 10) {
+      // Scrolling down (positive difference)
+      isScrollingUp.current = false;
+    }
+
+    lastScrollTop.current = currentScrollTop;
+
+    const atBottom = isAtBottom();
+    setShowScrollButton(!atBottom); // Show scroll button when not at bottom
+
+    if (atBottom) {
+      shouldAutoScroll.current = true;
+      isScrollingUp.current = false;
+      userScrolledUpRecently.current = false;
+      // Don't reset userManuallyScrolled here - only reset when user sends message
+      console.log("📍 User at bottom - scroll button hidden");
+    } else {
+      console.log("📍 User not at bottom - scroll button shown");
+    }
+
+    // Clear existing timeout
+    if (scrollTimeoutRef.current) {
+      clearTimeout(scrollTimeoutRef.current);
+    }
+
+    // Set new timeout to reset scrolling state
+    scrollTimeoutRef.current = setTimeout(() => {
+      isUserScrolling.current = false;
+      console.log("Scroll timeout - resetting user scrolling state");
+    }, 500);
+
+    // Reset the "recently scrolled up" flag after a longer delay
+    setTimeout(() => {
+      if (atBottom) {
+        userScrolledUpRecently.current = false;
+        console.log("Reset recently scrolled up flag");
+      }
+    }, 2000);
+  }, []);
+
+  // Handle manual scroll start
+  const handleScrollStart = useCallback(() => {
+    isUserScrolling.current = true;
+    shouldAutoScroll.current = false;
+    userScrolledUpRecently.current = true;
+    userManuallyScrolled.current = true;
+    autoScrollDisabled.current = true;
+    hasUserEverScrolledUp.current = true;
+    console.log(
+      "🚫 Manual scroll start - PERMANENTLY disabling auto-scroll FOREVER"
+    );
+  }, []);
+
+  // Debounced scroll handler to prevent rapid state changes
+  const debouncedScrollHandler = useCallback(() => {
+    if (!messagesContainerRef.current) return;
+
+    const container = messagesContainerRef.current;
+    const currentScrollTop = container.scrollTop;
+
+    // Only update if scroll position changed significantly
+    if (Math.abs(currentScrollTop - lastScrollTop.current) > 5) {
+      handleScroll();
+    }
+  }, [handleScroll]);
+
+  // Add scroll event listeners
+  useEffect(() => {
+    const container = messagesContainerRef.current;
+    if (!container) return;
+
+    let scrollTimeout: NodeJS.Timeout;
+
+    const throttledScrollHandler = () => {
+      clearTimeout(scrollTimeout);
+      scrollTimeout = setTimeout(debouncedScrollHandler, 16); // ~60fps
+    };
+
+    container.addEventListener("scroll", throttledScrollHandler);
+    container.addEventListener("wheel", handleScrollStart, { passive: true });
+    container.addEventListener("touchstart", handleScrollStart, {
+      passive: true,
+    });
+    container.addEventListener("touchmove", handleScrollStart, {
+      passive: true,
+    });
+
+    return () => {
+      clearTimeout(scrollTimeout);
+      container.removeEventListener("scroll", throttledScrollHandler);
+      container.removeEventListener("wheel", handleScrollStart);
+      container.removeEventListener("touchstart", handleScrollStart);
+      container.removeEventListener("touchmove", handleScrollStart);
+    };
+  }, [debouncedScrollHandler, handleScrollStart]);
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -346,6 +578,10 @@ export default function ChatSupport({
       if (response.ok) {
         setInput("");
         removeSelectedImage();
+        // NO AUTO-SCROLL - Let user manually scroll to see their message
+        console.log(
+          "🚫 Auto-scroll DISABLED even when sending message - Manual scrolling only"
+        );
         fetchMessages();
 
         // Emit message through socket for real-time updates
@@ -411,7 +647,10 @@ export default function ChatSupport({
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 min-h-0">
+      <div
+        ref={messagesContainerRef}
+        className="flex-1 overflow-y-auto p-4 space-y-4 min-h-0 relative"
+      >
         {messages.length === 0 ? (
           <div className="text-center py-8">
             <p className="text-muted-foreground">
@@ -462,6 +701,19 @@ export default function ChatSupport({
         )}
         <div ref={messagesEndRef} />
       </div>
+
+      {/* Manual Scroll to Bottom Button */}
+      {showScrollButton && (
+        <div className="absolute bottom-20 right-4 z-10">
+          <button
+            onClick={handleManualScrollToBottom}
+            className="bg-primary text-white rounded-full p-3 shadow-lg hover:bg-primary/90 transition-colors"
+            title="Scroll to bottom"
+          >
+            <ArrowDown className="w-5 h-5" />
+          </button>
+        </div>
+      )}
 
       {/* Image Preview */}
       {imagePreview && (
