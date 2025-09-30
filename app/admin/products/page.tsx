@@ -37,6 +37,7 @@ export default function AdminProductsPage() {
     isActive: true,
   });
   const [loading, setLoading] = useState(true);
+  const [allCategories, setAllCategories] = useState<string[]>([]);
 
   useEffect(() => {
     let isMounted = true;
@@ -74,6 +75,26 @@ export default function AdminProductsPage() {
       isMounted = false;
     };
   }, [currentPage]);
+
+  // Load canonical, deduplicated categories (same as seller page)
+  useEffect(() => {
+    let isMounted = true;
+    const loadCategories = async () => {
+      try {
+        const res = await fetch("/api/products/categories");
+        if (!res.ok) return;
+        const groups: Array<{ label: string; variants: string[] }> =
+          await res.json();
+        if (isMounted) setAllCategories(groups.map((g) => g.label));
+      } catch {
+        // ignore
+      }
+    };
+    loadCategories();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Pagination logic - use server-side data directly
   const totalPages = Math.ceil(total / PRODUCTS_PER_PAGE);
@@ -234,9 +255,13 @@ export default function AdminProductsPage() {
     setShowAddModal(false);
   };
 
-  const allCategories = Array.from(
+  // allCategories now comes from API; keep computed fallback if API empty
+  const computedCategories = Array.from(
     new Set(products.map((p) => p.category))
   ).filter((cat) => cat !== "toy");
+  const effectiveCategories = allCategories.length
+    ? allCategories
+    : computedCategories;
 
   return (
     <DashboardLayout requiredRole="admin" title="Product Management">
@@ -559,7 +584,7 @@ export default function AdminProductsPage() {
                             {editForm.category}
                           </option>
                         )}
-                      {allCategories.map((cat) => (
+                      {effectiveCategories.map((cat) => (
                         <option key={cat} value={cat}>
                           {cat}
                         </option>
@@ -746,7 +771,7 @@ export default function AdminProductsPage() {
                       required
                     >
                       <option value="">Select a category</option>
-                      {allCategories.map((cat) => (
+                      {effectiveCategories.map((cat) => (
                         <option key={cat} value={cat}>
                           {cat}
                         </option>
