@@ -17,11 +17,17 @@ interface Product {
   isActive: boolean;
 }
 
+interface CategoryGroup {
+  label: string;
+  variants: string[];
+}
+
 const PRODUCTS_PER_PAGE = 20;
 
 export default function SellerProductsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [categoryGroups, setCategoryGroups] = useState<CategoryGroup[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [inStoreMap, setInStoreMap] = useState<{
     [productId: string]: boolean;
@@ -35,9 +41,23 @@ export default function SellerProductsPage() {
     const fetchProducts = async () => {
       setLoading(true);
       try {
-        const res = await fetch(
-          `/api/products?page=${currentPage}&limit=${PRODUCTS_PER_PAGE}`
-        );
+        const params = new URLSearchParams();
+        params.set("page", String(currentPage));
+        params.set("limit", String(PRODUCTS_PER_PAGE));
+        if (selectedCategory && selectedCategory !== "all") {
+          const group = categoryGroups.find(
+            (g) => g.label === selectedCategory
+          );
+          if (group && group.variants.length > 0) {
+            params.set("categories", group.variants.join(","));
+          } else {
+            params.set("category", selectedCategory);
+          }
+        }
+        if (searchTerm.trim()) {
+          params.set("q", searchTerm.trim());
+        }
+        const res = await fetch(`/api/products?${params.toString()}`);
         if (res.ok) {
           const data = await res.json();
           if (isMounted) {
@@ -63,20 +83,28 @@ export default function SellerProductsPage() {
     return () => {
       isMounted = false;
     };
-  }, [currentPage]);
+  }, [currentPage, selectedCategory, searchTerm, categoryGroups]);
 
-  const categories = Array.from(
-    new Set(products.map((product) => product.category))
-  ).filter((cat) => cat !== "toy");
+  // Load global categories once so dropdown always shows the full list
+  useEffect(() => {
+    let isMounted = true;
+    const loadCategories = async () => {
+      try {
+        const res = await fetch("/api/products/categories");
+        if (!res.ok) return;
+        const groups: CategoryGroup[] = await res.json();
+        if (isMounted) setCategoryGroups(groups);
+      } catch {
+        // ignore
+      }
+    };
+    loadCategories();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
-  const filteredProducts = products.filter((product) => {
-    const matchesSearch = product.title
-      .toLowerCase()
-      .includes(searchTerm.toLowerCase());
-    const matchesCategory =
-      selectedCategory === "all" || product.category === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
+  const filteredProducts = products;
 
   const totalPages = Math.ceil(total / PRODUCTS_PER_PAGE);
   const paginatedProducts = filteredProducts;
@@ -150,9 +178,9 @@ export default function SellerProductsPage() {
               className="input w-full px-4 py-2"
             >
               <option value="all">All Categories</option>
-              {categories.map((category) => (
-                <option key={category} value={category}>
-                  {category}
+              {categoryGroups.map((group) => (
+                <option key={group.label} value={group.label}>
+                  {group.label}
                 </option>
               ))}
             </select>
