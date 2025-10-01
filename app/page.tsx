@@ -688,13 +688,13 @@ export default function HomePage() {
                 <div className="flex items-center justify-center space-x-4 p-4 bg-primary/10 rounded-lg">
                   <Mail className="w-6 h-6 text-primary" />
                   <span className="text-lg font-medium text-foreground">
-                    support@essbyebay.com
+                    support@essbyebay.store
                   </span>
                 </div>
 
                 <div className="flex justify-center">
                   <a
-                    href="mailto:support@essbyebay.com?subject=Support Request - Essbyebay"
+                    href="mailto:support@essbyebay.store?subject=Support Request - Essbyebay"
                     className="w-full sm:w-auto"
                   >
                     <button className="w-full sm:w-auto px-8 py-4 bg-primary text-white rounded-xl font-semibold hover:bg-primary/90 transition-all transform hover:scale-105 shadow-lg flex items-center justify-center">
@@ -861,7 +861,7 @@ export default function HomePage() {
               <div className="space-y-2 text-sm text-muted-foreground">
                 <div className="flex items-center justify-center md:justify-start">
                   <Mail className="w-4 h-4 mr-2" />
-                  <span>support@essbyebay.com</span>
+                  <span>support@essbyebay.store</span>
                 </div>
                 {/* <div className="flex items-center justify-center md:justify-start">
                   <Phone className="w-4 h-4 mr-2" />
