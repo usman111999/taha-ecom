@@ -15,15 +15,8 @@ type CustomToken = JWT & {
   blockedReason?: string;
 };
 
-// Must match lib/auth.ts so JWT encode/decode use the same secret (dev fallback when NEXTAUTH_SECRET unset).
-const DEV_FALLBACK_SECRET =
-  "taha-ecom-dev-secret-min-32-chars-long-do-not-use-in-production";
-const authSecret =
-  process.env.NEXTAUTH_SECRET ||
-  (process.env.NODE_ENV === "development" ? DEV_FALLBACK_SECRET : undefined);
-
 const handler = NextAuth({
-  secret: authSecret,
+  secret: process.env.NEXTAUTH_SECRET,
   providers: [
     CredentialsProvider({
       name: "credentials",

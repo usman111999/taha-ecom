@@ -90,9 +90,9 @@ function SellerDashboard() {
   };
 
   const maskCustomerInfo = (name: string) => {
-    const parts = name.split(" ").filter(Boolean);
+    const parts = name.split(" ");
     return parts
-      .map((part) => part.charAt(0) + "*".repeat(Math.max(0, part.length - 1)))
+      .map((part) => part.charAt(0) + "*".repeat(part.length - 1))
       .join(" ");
   };
 
