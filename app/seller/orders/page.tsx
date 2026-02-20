@@ -240,9 +240,9 @@ export default function SellerOrdersPage() {
   };
 
   const maskCustomerInfo = (name: string) => {
-    const parts = name.split(" ");
+    const parts = name.split(" ").filter(Boolean);
     return parts
-      .map((part) => part.charAt(0) + "*".repeat(part.length - 1))
+      .map((part) => part.charAt(0) + "*".repeat(Math.max(0, part.length - 1)))
       .join(" ");
   };
 

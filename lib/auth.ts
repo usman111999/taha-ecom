@@ -5,8 +5,29 @@ import User from "@/models/User";
 import { JWT } from "next-auth/jwt";
 import { Session } from "next-auth";
 
+// NEXTAUTH_SECRET must be set in .env.local in production. Dev-only fallback avoids JWEDecryptionFailed when unset.
+const DEV_FALLBACK_SECRET =
+  "taha-ecom-dev-secret-min-32-chars-long-do-not-use-in-production";
+function getSecret() {
+  const s =
+    process.env.NEXTAUTH_SECRET ||
+    (process.env.NODE_ENV === "development" ? DEV_FALLBACK_SECRET : undefined);
+  if (
+    process.env.NODE_ENV === "development" &&
+    !process.env.NEXTAUTH_SECRET &&
+    s === DEV_FALLBACK_SECRET
+  ) {
+    if (typeof globalThis !== "undefined" && !(globalThis as { __nextAuthDevWarned?: boolean }).__nextAuthDevWarned) {
+      (globalThis as { __nextAuthDevWarned?: boolean }).__nextAuthDevWarned = true;
+      console.warn(
+        "[NextAuth] NEXTAUTH_SECRET not set. Using dev fallback. Set NEXTAUTH_SECRET (and NEXTAUTH_URL) in .env.local for production."
+      );
+    }
+  }
+  return s;
+}
 export const authOptions = {
-  secret: process.env.NEXTAUTH_SECRET,
+  secret: getSecret(),
   providers: [
     CredentialsProvider({
       name: "credentials",
