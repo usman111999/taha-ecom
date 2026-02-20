@@ -561,15 +561,13 @@ export default function ChatSupport({
       const sellerId = role === "seller" ? userId : receiverId;
       if (!sellerId) return;
 
-      // 🐛 BUG: Intentionally send invalid data to trigger Bad Request Error
-      // This will cause the API to return a 400 error with "Missing required fields"
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          // senderId: userId, // 🐛 BUG: Comment out required field
+          senderId: userId,
           senderRole: role,
           receiverId: role === "seller" ? "admin" : receiverId || "admin",
           message: input.trim(),
