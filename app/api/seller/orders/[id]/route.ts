@@ -84,7 +84,7 @@ export async function GET(
       return words
         .map((word, index) => {
           if (index === 0 || word.length <= 2) return word;
-          return word.charAt(0) + "*".repeat(word.length - 1);
+          return word.charAt(0) + "*".repeat(Math.max(0, word.length - 1));
         })
         .join(" ");
     };

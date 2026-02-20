@@ -240,15 +240,16 @@ export default function SellerOrdersPage() {
   };
 
   const maskCustomerInfo = (name: string) => {
-    const parts = name.split(" ");
+    const parts = name.split(" ").filter(Boolean);
     return parts
-      .map((part) => part.charAt(0) + "*".repeat(part.length - 1))
+      .map((part) => part.charAt(0) + "*".repeat(Math.max(0, part.length - 1)))
       .join(" ");
   };
 
   const maskEmail = (email: string) => {
     const [username, domain] = email.split("@");
-    const maskedUsername = username.charAt(0) + "*".repeat(username.length - 1);
+    if (!username || !domain) return email;
+    const maskedUsername = username.charAt(0) + "*".repeat(Math.max(0, username.length - 1));
     return `${maskedUsername}@${domain}`;
   };
 

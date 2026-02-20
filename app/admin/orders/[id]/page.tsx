@@ -167,9 +167,9 @@ export default function AdminOrderDetailsPage() {
 
   const maskCustomerInfo = (name: string) => {
     if (!showUnmaskedInfo) {
-      const parts = name.split(" ");
+      const parts = name.split(" ").filter(Boolean);
       return parts
-        .map((part) => part.charAt(0) + "*".repeat(part.length - 1))
+        .map((part) => part.charAt(0) + "*".repeat(Math.max(0, part.length - 1)))
         .join(" ");
     }
     return name;
@@ -178,8 +178,9 @@ export default function AdminOrderDetailsPage() {
   const maskEmail = (email: string) => {
     if (!showUnmaskedInfo) {
       const [username, domain] = email.split("@");
+      if (!username || !domain) return email;
       const maskedUsername =
-        username.charAt(0) + "*".repeat(username.length - 1);
+        username.charAt(0) + "*".repeat(Math.max(0, username.length - 1));
       return `${maskedUsername}@${domain}`;
     }
     return email;
@@ -198,7 +199,7 @@ export default function AdminOrderDetailsPage() {
       return words
         .map((word, index) => {
           if (index < 2) return word;
-          return word.charAt(0) + "*".repeat(word.length - 1);
+          return word.charAt(0) + "*".repeat(Math.max(0, word.length - 1));
         })
         .join(" ");
     }
